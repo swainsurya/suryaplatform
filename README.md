@@ -8,10 +8,10 @@ A modern, responsive, full-featured online examination and assessment platform b
 
 ### 1. 🔥 Built-in Firebase Cloud Firestore
 The app connects automatically to **Firebase Cloud Firestore**:
-- **Project ID**: `suryaplatform-b87ab`
-- **Project Number**: `867489314438`
-- **Auth Domain**: `suryaplatform-b87ab.firebaseapp.com`
-- **Storage Bucket**: `suryaplatform-b87ab.appspot.com`
+- **Project ID**: ``
+- **Project Number**: ``
+- **Auth Domain**: ``
+- **Storage Bucket**: ``
 
 **Collections Stored in Firestore**:
 - `exams`: Question statements, 4 options, points/marks, durations, and passing criteria.
