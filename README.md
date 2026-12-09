@@ -1,3 +1,10 @@
+<img width="637" height="845" alt="image" src="https://github.com/user-attachments/assets/517fa3d8-291c-4d43-8ce9-febd11849278" />
+<img width="1323" height="889" alt="Screenshot 2026-12-01 112844" src="https://github.com/user-attachments/assets/ecd03296-9d17-4a8e-ac9a-b7671970217d" />
+<img width="637" height="845" alt="Screenshot 2026-12-01 112920" src="https://github.com/user-attachments/assets/bd92bf7a-1f7a-43dd-810b-a7b30607983a" />
+<img width="814" height="724" alt="image" src="https://github.com/user-attachments/assets/7d329df9-e996-4150-bee9-5b49ad5f5603" />
+
+
+
 # SuryaPlatform - Smart React MCQ Exam Suite
 
 A modern, responsive, full-featured online examination and assessment platform built with React, TypeScript, Tailwind CSS, **Zustand** (centralized state management), and **Firebase Cloud Firestore** backend database.
@@ -8,10 +15,10 @@ A modern, responsive, full-featured online examination and assessment platform b
 
 ### 1. 🔥 Built-in Firebase Cloud Firestore
 The app connects automatically to **Firebase Cloud Firestore**:
-- **Project ID**: `suryaplatform-b87ab`
-- **Project Number**: `867489314438`
-- **Auth Domain**: `suryaplatform-b87ab.firebaseapp.com`
-- **Storage Bucket**: `suryaplatform-b87ab.appspot.com`
+- **Project ID**: ``
+- **Project Number**: ``
+- **Auth Domain**: ``
+- **Storage Bucket**: ``
 
 **Collections Stored in Firestore**:
 - `exams`: Question statements, 4 options, points/marks, durations, and passing criteria.
