@@ -1,19 +1,21 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { 
-  VideoOff, 
-  Eye, 
-  Users, 
+import {
+  VideoOff,
+  Eye,
+  Users,
   AlertTriangle,
   GripHorizontal,
   RotateCcw,
-  Mic
+  Mic,
 } from 'lucide-react';
-import { 
-  FaceProctorController, 
-  FaceDetectionStatus 
+import {
+  FaceProctorController,
+  FaceDetectionStatus,
 } from '../../services/faceProctorService';
 import { AudioProctorController } from '../../services/audioProctorService';
 import { ProctoringViolation } from '../../types/exam';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface AiProctorBadgeProps {
   onViolation: (violation: ProctoringViolation) => void;
@@ -48,7 +50,6 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
     statusType: 'normal',
   });
 
-  // Movable badge state
   const badgeRef = useRef<HTMLDivElement>(null);
   const dragOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragCleanupRef = useRef<(() => void) | null>(null);
@@ -73,7 +74,6 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
   });
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
-  // Keep badge within screen on viewport resize
   useEffect(() => {
     const handleResize = () => {
       setPosition((prev) => {
@@ -103,9 +103,7 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Only primary button or touch
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    // Don't drag if interactive button or input was clicked
     if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) {
       return;
     }
@@ -118,7 +116,6 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
       y: e.clientY - rect.top,
     };
 
-    // If initial position was null, set it to current rendered rect so inline styles take over smoothly
     if (!position) {
       setPosition({ x: rect.left, y: rect.top });
     }
@@ -137,10 +134,10 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
       const rawX = moveEvent.clientX - dragOffsetRef.current.x;
       const rawY = moveEvent.clientY - dragOffsetRef.current.y;
 
-      const clampedX = Math.max(minX, Math.min(rawX, maxX));
-      const clampedY = Math.max(minY, Math.min(rawY, maxY));
-
-      setPosition({ x: clampedX, y: clampedY });
+      setPosition({
+        x: Math.max(minX, Math.min(rawX, maxX)),
+        y: Math.max(minY, Math.min(rawY, maxY)),
+      });
     };
 
     const handlePointerUp = (upEvent: PointerEvent) => {
@@ -182,10 +179,13 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
     } catch {}
   };
 
-  const handleStatusChange = useCallback((newStatus: FaceDetectionStatus) => {
-    setStatus(newStatus);
-    onGazeShiftChange?.(newStatus.isLookingAway);
-  }, [onGazeShiftChange]);
+  const handleStatusChange = useCallback(
+    (newStatus: FaceDetectionStatus) => {
+      setStatus(newStatus);
+      onGazeShiftChange?.(newStatus.isLookingAway);
+    },
+    [onGazeShiftChange]
+  );
 
   const initCamera = useCallback(async () => {
     try {
@@ -200,7 +200,6 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
           audio: true,
         });
       } catch {
-        // Fallback to video-only if microphone is unavailable or denied
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
             width: { ideal: 320 },
@@ -215,7 +214,6 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
       setHasPermission(true);
       setErrorMessage('');
 
-      // Initialize Microphone Voice Activity Proctor if audio track is present
       if (stream.getAudioTracks().length > 0 && !audioControllerRef.current) {
         setIsMicActive(true);
         audioControllerRef.current = new AudioProctorController({
@@ -232,13 +230,12 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
         await videoRef.current.play().catch(() => {});
       }
 
-      // Initialize Face Proctor Controller
       if (videoRef.current && !controllerRef.current) {
         const controller = new FaceProctorController({
           videoElement: videoRef.current,
           onViolation,
           onStatusChange: handleStatusChange,
-          intervalMs: 1500, // 1.5s interval
+          intervalMs: 1500,
         });
         controllerRef.current = controller;
         controller.start();
@@ -248,7 +245,7 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
       setHasPermission(false);
       setErrorMessage(
         err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'
-          ? 'Camera permission was denied. Please click the lock or camera icon in your address bar to enable.'
+          ? 'Camera permission was denied. Please enable it in your address bar.'
           : err.message || 'Camera permission denied or camera unavailable'
       );
     }
@@ -284,63 +281,68 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
           ? {
               left: `${position.x}px`,
               top: `${position.y}px`,
-              bottom: 'auto',
-              right: 'auto',
+              touchAction: 'none',
             }
           : undefined
       }
       className={`fixed ${
-        position ? '' : 'bottom-16 sm:bottom-6 right-3 sm:right-6'
-      } z-40 w-48 sm:w-60 select-none touch-none ${
-        isDragging
-          ? 'cursor-grabbing transition-none scale-[1.02]'
-          : 'cursor-grab transition-shadow duration-200'
+        position ? '' : 'bottom-16 sm:bottom-5 right-3 sm:right-5'
+      } z-40 w-48 sm:w-56 select-none touch-none animate-in fade-in-0 zoom-in-95 duration-200 ${
+        isDragging ? 'cursor-grabbing scale-[1.02]' : 'cursor-grab'
       }`}
     >
-      <div className={`rounded-2xl overflow-hidden shadow-2xl border transition-all ${
-        isDragging ? 'ring-2 ring-indigo-400 shadow-indigo-500/30' : ''
-      } ${
-        status.statusType === 'violation' || totalViolations >= maxViolationsAllowed
-          ? 'border-red-500 bg-red-950/90 shadow-red-500/20'
-          : status.statusType === 'warning'
-          ? 'border-amber-500 bg-amber-950/80 shadow-amber-500/20'
-          : 'border-indigo-500/50 dark:border-indigo-400/30 bg-slate-900/90 backdrop-blur-md'
-      }`}>
-        {/* Header Bar - Drag Handle */}
+      <div
+        className={`rounded-xl overflow-hidden shadow-2xl border backdrop-blur-md transition-colors ${
+          status.statusType === 'violation' || totalViolations >= maxViolationsAllowed
+            ? 'border-red-500/70 bg-zinc-950/95'
+            : status.statusType === 'warning'
+            ? 'border-amber-500/70 bg-zinc-950/95'
+            : 'border-zinc-800 bg-zinc-950/95'
+        }`}
+      >
+        {/* Header Bar */}
         <div
           onDoubleClick={handleResetPosition}
-          className="flex items-center justify-between px-2.5 py-1.5 bg-slate-950/80 border-b border-slate-800 text-white text-[11px] select-none"
-          title="Click & drag to move • Double-click to reset position"
+          className="flex items-center justify-between px-2.5 py-1.5 bg-black/80 border-b border-zinc-800 text-zinc-100 text-[11px] select-none"
+          title="Drag to move • Double-click to reset position"
         >
           <div className="flex items-center gap-1.5 min-w-0">
-            <GripHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0 opacity-70 group-hover:opacity-100" />
-            <span className={`w-2 h-2 shrink-0 rounded-full animate-pulse ${
-              status.statusType === 'violation' ? 'bg-red-500' :
-              status.statusType === 'warning' ? 'bg-amber-400' : 'bg-emerald-400'
-            }`} />
-            <span className="font-semibold tracking-wide truncate">AI Proctor</span>
+            <GripHorizontal className="size-3.5 text-zinc-500 shrink-0" />
+            <span
+              className={`size-1.5 shrink-0 rounded-full animate-pulse ${
+                status.statusType === 'violation'
+                  ? 'bg-red-500'
+                  : status.statusType === 'warning'
+                  ? 'bg-amber-400'
+                  : 'bg-emerald-400'
+              }`}
+            />
+            <span className="font-medium tracking-tight truncate">Proctor</span>
             {isMicActive && (
               <Mic
-                className={`w-3 h-3 shrink-0 ${isSpeaking ? 'text-amber-400 animate-pulse' : 'text-emerald-400'}`}
+                className={`size-3 shrink-0 ${
+                  isSpeaking ? 'text-amber-400 animate-pulse' : 'text-emerald-400'
+                }`}
                 aria-label="Microphone voice monitoring active"
               />
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-              totalViolations > 0 ? 'bg-red-500/30 text-red-300' : 'bg-emerald-500/20 text-emerald-300'
-            }`}>
-              {totalViolations}/{maxViolationsAllowed} <span className="hidden sm:inline">Violations</span>
-            </span>
+          <div className="flex items-center gap-1 shrink-0">
+            <Badge
+              variant={totalViolations > 0 ? 'destructive' : 'success'}
+              className="rounded px-1.5 py-0 text-[10px] font-mono border-transparent"
+            >
+              {totalViolations}/{maxViolationsAllowed}
+            </Badge>
             {position && (
               <button
                 type="button"
                 onClick={handleResetPosition}
                 title="Reset badge position"
-                className="p-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="p-0.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-2.5 h-2.5" />
+                <RotateCcw className="size-2.5" />
               </button>
             )}
           </div>
@@ -353,85 +355,86 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
             autoPlay
             playsInline
             muted
-            className="w-full h-full object-cover -scale-x-100" // Mirrored for natural user view
+            className="w-full h-full object-cover -scale-x-100"
           />
 
-          {/* Camera Permission Denied or Loading */}
           {hasPermission === false && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-slate-950/95 text-red-400 text-xs gap-1.5 z-10">
-              <VideoOff className="w-5 h-5 text-red-400" />
-              <p className="font-bold text-[11px]">Camera Inactive</p>
-              <p className="text-[10px] text-slate-300 leading-tight">
-                {errorMessage || 'Camera access is required for proctoring.'}
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-zinc-950/95 text-red-400 text-xs gap-1.5 z-10">
+              <VideoOff className="size-5 text-red-400" />
+              <p className="font-semibold text-[11px]">Camera Inactive</p>
+              <p className="text-[10px] text-zinc-400 leading-tight">
+                {errorMessage || 'Camera access required.'}
               </p>
-              <button
+              <Button
                 type="button"
+                size="xs"
+                variant="destructive"
                 onClick={initCamera}
-                className="mt-1 px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-[10px] transition-colors cursor-pointer"
+                className="mt-1 h-6 text-[10px]"
               >
                 Allow Camera
-              </button>
+              </Button>
             </div>
           )}
 
-          {/* Overlaid AI Tracking Crosshairs / Reticle */}
           {hasPermission && (
             <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-1.5">
               <div className="flex justify-between items-start">
-                <div className={`p-1 rounded-md backdrop-blur-xs text-[9px] font-semibold flex items-center gap-1 ${
-                  status.facesDetected === 1 ? 'bg-emerald-500/40 text-emerald-100' :
-                  status.facesDetected > 1 ? 'bg-red-500/60 text-white animate-bounce' :
-                  'bg-amber-500/50 text-white'
-                }`}>
+                <span
+                  className={`px-1.5 py-0.5 rounded backdrop-blur-xs text-[9px] font-medium flex items-center gap-1 ${
+                    status.facesDetected === 1
+                      ? 'bg-emerald-500/30 text-emerald-100 border border-emerald-500/40'
+                      : status.facesDetected > 1
+                      ? 'bg-red-500/70 text-white animate-bounce'
+                      : 'bg-amber-500/60 text-white'
+                  }`}
+                >
                   {status.facesDetected > 1 ? (
                     <>
-                      <Users className="w-2.5 h-2.5" />
+                      <Users className="size-2.5" />
                       <span>{status.facesDetected} Faces</span>
                     </>
                   ) : (
                     <>
-                      <Eye className="w-2.5 h-2.5" />
+                      <Eye className="size-2.5" />
                       <span>{status.facesDetected === 1 ? '1 Face' : 'Searching'}</span>
                     </>
                   )}
-                </div>
+                </span>
 
                 {status.isLookingAway && (
-                  <span className="bg-amber-500 text-slate-950 font-extrabold px-1 py-0.5 rounded text-[9px] animate-pulse">
-                    Gaze Shift!
+                  <span className="bg-amber-500 text-black font-bold px-1.5 py-0.5 rounded text-[9px] animate-pulse">
+                    Gaze Shift
                   </span>
                 )}
               </div>
 
-              {/* Full-width facial targeting detection frame with increased height */}
               <div
-                className={`w-full flex-1 my-1 border-2 border-dashed rounded-xl transition-all duration-300 flex items-center justify-center ${
+                className={`w-full flex-1 my-1 border border-dashed rounded-lg transition-all duration-300 flex items-center justify-center ${
                   status.statusType === 'violation'
-                    ? 'border-red-400/90 bg-red-500/10'
+                    ? 'border-red-400/80 bg-red-500/5'
                     : status.statusType === 'warning'
-                    ? 'border-amber-400/90 bg-amber-500/10'
+                    ? 'border-amber-400/80 bg-amber-500/5'
                     : status.facesDetected === 1
-                    ? 'border-emerald-400/90 bg-emerald-500/10'
-                    : 'border-indigo-400/80 bg-indigo-500/5'
+                    ? 'border-emerald-400/70'
+                    : 'border-zinc-500/60'
                 }`}
               >
-                <div className="w-2.5 h-2.5 rounded-full border border-current opacity-30 pointer-events-none" />
+                <div className="size-2 rounded-full border border-current opacity-30" />
               </div>
 
-              {/* Bottom status alert line */}
-              <div className="bg-slate-950/80 backdrop-blur-xs rounded px-1.5 py-0.5 text-[9px] text-center text-slate-200 truncate">
+              <div className="bg-black/80 backdrop-blur-xs rounded px-1.5 py-0.5 text-[9px] text-center text-zinc-200 truncate font-mono">
                 {status.statusMessage}
               </div>
             </div>
           )}
         </div>
 
-        {/* Warning Footer when violations occur */}
         {totalViolations > 0 && !isExamTerminated && (
-          <div className="px-2 py-1 bg-red-950/80 border-t border-red-800/80 text-[10px] text-red-200 flex items-center justify-between">
-            <span className="flex items-center gap-1">
-              <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
-              <span>{violationsRemaining} strike{violationsRemaining === 1 ? '' : 's'} left before auto-termination</span>
+          <div className="px-2.5 py-1 bg-red-950/90 border-t border-red-900/70 text-[10px] text-red-200 flex items-center gap-1">
+            <AlertTriangle className="size-3 text-red-400 shrink-0" />
+            <span>
+              {violationsRemaining} strike{violationsRemaining === 1 ? '' : 's'} left
             </span>
           </div>
         )}

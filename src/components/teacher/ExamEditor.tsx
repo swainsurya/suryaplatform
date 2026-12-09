@@ -1,26 +1,45 @@
 import React, { useState } from 'react';
-import { 
-  ArrowLeft, 
-  Save, 
-  Clock, 
-  HelpCircle, 
-  Trash2, 
-  Check, 
-  Plus, 
-  Layers, 
-  FileText, 
-  FileUp, 
+import {
+  ArrowLeft,
+  Save,
+  Clock,
+  HelpCircle,
+  Trash2,
+  Check,
+  Plus,
+  Layers,
+  FileText,
+  FileUp,
   Sliders,
   AlertCircle,
   ShieldCheck,
   Calendar,
-  Users
+  Users,
+  Loader2,
 } from 'lucide-react';
 import { Exam, Question } from '../../types/exam';
 import { McqBuilderManual } from './McqBuilderManual';
 import { McqBuilderText } from './McqBuilderText';
 import { McqBuilderPdf } from './McqBuilderPdf';
 import { useExamStore } from '../../store/useExamStore';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface ExamEditorProps {
   initialExam?: Exam | null;
@@ -43,12 +62,13 @@ function toDatetimeLocal(isoStr?: string): string {
 export const ExamEditor: React.FC<ExamEditorProps> = ({
   initialExam,
   onSaveSuccess,
-  onCancel
+  onCancel,
 }) => {
   const { saveExam } = useExamStore();
   const [title, setTitle] = useState(initialExam?.title || '');
   const [description, setDescription] = useState(
-    initialExam?.description || 'Read all questions carefully. Choose the single best answer. The timer will auto-submit upon expiration.'
+    initialExam?.description ||
+      'Read all questions carefully. Choose the single best answer. The timer will auto-submit upon expiration.'
   );
   const [subject, setSubject] = useState(initialExam?.subject || 'General');
   const [code, setCode] = useState(
@@ -81,31 +101,30 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
     initialExam?.singleAttemptOnly !== undefined ? Boolean(initialExam.singleAttemptOnly) : true
   );
   const [isActive, setIsActive] = useState<boolean>(initialExam?.isActive ?? true);
-  
+
   const [questions, setQuestions] = useState<Question[]>(initialExam?.questions || []);
   const [activeTab, setActiveTab] = useState<'manual' | 'text' | 'pdf'>('manual');
   const [validationError, setValidationError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
-  // Add questions from any sub-builder
   const handleAddQuestion = (q: Question) => {
-    setQuestions(prev => [...prev, q]);
+    setQuestions((prev) => [...prev, q]);
     setValidationError('');
   };
 
   const handleAddMultipleQuestions = (newQuestions: Question[]) => {
-    setQuestions(prev => [...prev, ...newQuestions]);
+    setQuestions((prev) => [...prev, ...newQuestions]);
     setValidationError('');
   };
 
   const handleDeleteQuestion = (id: string) => {
-    setQuestions(prev => prev.filter(q => q.id !== id));
+    setQuestions((prev) => prev.filter((q) => q.id !== id));
   };
 
   const handleQuestionMarksChange = (id: string, marks: number) => {
-    setQuestions(prev =>
-      prev.map(q => (q.id === id ? { ...q, marks: Math.max(1, marks) } : q))
+    setQuestions((prev) =>
+      prev.map((q) => (q.id === id ? { ...q, marks: Math.max(1, marks) } : q))
     );
   };
 
@@ -157,7 +176,8 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
       maxViolationsAllowed: Number(maxViolationsAllowed),
       startTime: startTime ? new Date(startTime).toISOString() : undefined,
       endTime: endTime ? new Date(endTime).toISOString() : undefined,
-      maxCandidates: maxCandidates && Number(maxCandidates) > 0 ? Math.floor(Number(maxCandidates)) : undefined,
+      maxCandidates:
+        maxCandidates && Number(maxCandidates) > 0 ? Math.floor(Number(maxCandidates)) : undefined,
       attemptedCount: initialExam?.attemptedCount || 0,
       singleAttemptOnly,
       createdAt: initialExam?.createdAt || new Date().toISOString(),
@@ -171,7 +191,7 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
     setSaveStatus('Saving exam with MCQs to Firebase database...');
     try {
       await saveExam(examData);
-      setSaveStatus('Exam & questions successfully saved to Firebase!');
+      setSaveStatus('Exam & questions successfully saved to Firebase.');
       setTimeout(() => {
         onSaveSuccess(examData);
       }, 400);
@@ -184,580 +204,532 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
-      {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="p-1.5 sm:p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
-            title="Back to Dashboard"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div>
-            <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
-              {initialExam ? 'Edit Exam' : 'Create New Exam'}
-            </h2>
-            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-              Configure parameters & create MCQs via Form, Text, or PDF
-            </p>
+    <div className="space-y-5 animate-in fade-in-0 duration-200">
+      {/* Top Action Bar */}
+      <Card>
+        <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Button type="button" variant="outline" size="icon-sm" onClick={onCancel} title="Back to Dashboard">
+              <ArrowLeft className="size-4" />
+            </Button>
+            <div>
+              <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+                {initialExam ? 'Edit Exam' : 'Create New Exam'}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Configure assessment settings &amp; build MCQs via Form, Text, or PDF
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="flex-1 sm:flex-initial px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSaveExam}
-            disabled={isSaving}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 shadow-sm rounded-xl transition-all cursor-pointer"
-          >
-            {isSaving ? (
-              <>
-                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Saving to Firebase...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                <span>Publish Exam</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Button type="button" variant="outline" size="sm" onClick={onCancel} className="flex-1 sm:flex-initial">
+              Cancel
+            </Button>
+            <Button type="button" size="sm" onClick={handleSaveExam} disabled={isSaving} className="flex-1 sm:flex-initial">
+              {isSaving ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="size-3.5" />
+                  <span>Publish Exam</span>
+                </>
+              )}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {saveStatus && (
-        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2 animate-fadeIn">
-          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span>{saveStatus}</span>
-        </div>
+        <Alert variant="success" className="animate-in fade-in-0 duration-200">
+          <Check className="size-4" />
+          <AlertDescription>{saveStatus}</AlertDescription>
+        </Alert>
       )}
 
       {validationError && (
-        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
-          <span>{validationError}</span>
-        </div>
+        <Alert variant="destructive" className="animate-in fade-in-0 duration-200">
+          <AlertCircle className="size-4" />
+          <AlertDescription>{validationError}</AlertDescription>
+        </Alert>
       )}
 
-      {/* Main Grid: Left Settings, Right Question Builder */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        
-        {/* Left Column: Exam Configurations */}
-        <div className="space-y-4 sm:space-y-5">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4 transition-colors">
-            <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              <span>Exam Configuration</span>
-            </h3>
+      {/* Main 2-Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Left: Exam Configuration */}
+        <div className="space-y-4">
+          <Card>
+            <CardHeader className="py-4 px-5 border-b border-border">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Sliders className="size-4 text-muted-foreground" />
+                <span>Exam Configuration</span>
+              </CardTitle>
+            </CardHeader>
 
-            {/* Title */}
-            <div>
-              <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                Exam Title *
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Data Structures Mid-Term"
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
-              />
-            </div>
-
-            {/* Subject and Code */}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              <div>
-                <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                  Subject
-                </label>
-                <input
+            <CardContent className="p-5 space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="editor-title" className="uppercase tracking-wider text-[11px]">
+                  Exam Title *
+                </Label>
+                <Input
+                  id="editor-title"
                   type="text"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="e.g. CS"
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Data Structures Mid-Term"
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                  Exam Code *
-                </label>
-                <input
-                  type="text"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. REACT-101"
-                  className="w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 uppercase placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editor-subject" className="uppercase tracking-wider text-[11px]">
+                    Subject
+                  </Label>
+                  <Input
+                    id="editor-subject"
+                    type="text"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder="e.g. CS"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editor-code" className="uppercase tracking-wider text-[11px]">
+                    Exam Code *
+                  </Label>
+                  <Input
+                    id="editor-code"
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. REACT-101"
+                    className="font-mono font-semibold uppercase"
+                  />
+                </div>
               </div>
-            </div>
 
-            {/* Timer Duration */}
-            <div>
-              <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center justify-between">
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                  <span>Timer (Minutes) *</span>
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/70 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
-                  {durationMinutes} min
-                </span>
-              </label>
-              <input
-                type="number"
-                min="1"
-                max="300"
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(Math.max(1, Number(e.target.value)))}
-                className="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
-              />
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
-                Test will auto-submit when this countdown reaches zero.
-              </p>
-            </div>
-
-            {/* Passing % and Negative Marking */}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              <div>
-                <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                  Pass Mark (%)
-                </label>
-                <input
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="editor-duration" className="uppercase tracking-wider text-[11px]">
+                    <Clock className="size-3.5" />
+                    <span>Timer (Minutes) *</span>
+                  </Label>
+                  <Badge variant="secondary" className="font-mono text-[10px]">
+                    {durationMinutes} min
+                  </Badge>
+                </div>
+                <Input
+                  id="editor-duration"
                   type="number"
                   min="1"
-                  max="100"
-                  value={passingPercentage}
-                  onChange={(e) => setPassingPercentage(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
+                  max="300"
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(Math.max(1, Number(e.target.value)))}
+                  className="font-mono font-semibold"
                 />
+                <p className="text-[11px] text-muted-foreground">
+                  Auto-submits when countdown reaches zero.
+                </p>
               </div>
 
-              <div>
-                <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                  Negative Mark
-                </label>
-                <select
-                  value={negativeMarking}
-                  onChange={(e) => setNegativeMarking(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
-                >
-                  <option value={0}>No Negative (0)</option>
-                  <option value={0.25}>-0.25 (1/4th)</option>
-                  <option value={0.33}>-0.33 (1/3rd)</option>
-                  <option value={0.5}>-0.5 (Half)</option>
-                  <option value={1}>-1 (Full)</option>
-                </select>
-              </div>
-            </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editor-pass" className="uppercase tracking-wider text-[11px]">
+                    Pass Mark (%)
+                  </Label>
+                  <Input
+                    id="editor-pass"
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={passingPercentage}
+                    onChange={(e) => setPassingPercentage(Number(e.target.value))}
+                    className="font-mono"
+                  />
+                </div>
 
-            {/* Description / Instructions */}
-            <div>
-              <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                Instructions for Student
-              </label>
-              <textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Guidelines or instructions"
-                className="w-full p-2.5 text-xs bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
-              />
-            </div>
-
-            {/* Exam Schedule: Start Time & End Time */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                  <span>Exam Schedule Window</span>
-                </label>
-                {(startTime || endTime) && (
-                  <button
-                    type="button"
-                    onClick={() => { setStartTime(''); setEndTime(''); }}
-                    className="text-[10px] text-rose-500 hover:text-rose-600 font-semibold cursor-pointer"
+                <div className="space-y-1.5">
+                  <Label className="uppercase tracking-wider text-[11px]">Negative Mark</Label>
+                  <Select
+                    value={String(negativeMarking)}
+                    onValueChange={(val) => setNegativeMarking(Number(val))}
                   >
-                    Clear Window
-                  </button>
-                )}
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="0">None (0)</SelectItem>
+                      <SelectItem value="0.25">-0.25 (1/4th)</SelectItem>
+                      <SelectItem value="0.33">-0.33 (1/3rd)</SelectItem>
+                      <SelectItem value="0.5">-0.5 (Half)</SelectItem>
+                      <SelectItem value="1">-1 (Full)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">
-                    Start Date & Time
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
+              <div className="space-y-1.5">
+                <Label htmlFor="editor-desc" className="uppercase tracking-wider text-[11px]">
+                  Instructions for Student
+                </Label>
+                <Textarea
+                  id="editor-desc"
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Guidelines or instructions"
+                  className="text-xs"
+                />
+              </div>
+
+              <Separator />
+
+              {/* Schedule Window */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <Label className="uppercase tracking-wider text-[11px]">
+                    <Calendar className="size-3.5" />
+                    <span>Schedule Window</span>
+                  </Label>
+                  {(startTime || endTime) && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => {
+                        setStartTime('');
+                        setEndTime('');
+                      }}
+                      className="h-6 px-1.5 text-[10px] text-red-500 hover:text-red-600"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="editor-start" className="text-[10px]">
+                      Start Date &amp; Time
+                    </Label>
+                    <Input
+                      id="editor-start"
+                      type="datetime-local"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="h-8 text-xs px-2"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="editor-end" className="text-[10px]">
+                      End Date &amp; Time
+                    </Label>
+                    <Input
+                      id="editor-end"
+                      type="datetime-local"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      className="h-8 text-xs px-2"
+                    />
+                  </div>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  Leave blank for anytime access.
+                </p>
+              </div>
+
+              <Separator />
+
+              {/* Candidate Limit */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="editor-sheets" className="uppercase tracking-wider text-[11px]">
+                    <Users className="size-3.5" />
+                    <span>Available Sheets</span>
+                  </Label>
+                  <Badge variant="secondary" className="font-mono text-[10px]">
+                    {maxCandidates ? `${maxCandidates} sheets` : 'Unlimited'}
+                  </Badge>
+                </div>
+                <Input
+                  id="editor-sheets"
+                  type="number"
+                  min="1"
+                  placeholder="e.g. 50 (blank = unlimited)"
+                  value={maxCandidates}
+                  onChange={(e) => setMaxCandidates(e.target.value)}
+                />
+              </div>
+
+              <Separator />
+
+              {/* Switches */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="sw-active" className="text-xs text-foreground cursor-pointer">
+                    Active &amp; Accepting Submissions
+                  </Label>
+                  <Switch id="sw-active" checked={isActive} onCheckedChange={setIsActive} />
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="sw-shuffle" className="text-xs text-foreground cursor-pointer">
+                    Shuffle Questions
+                  </Label>
+                  <Switch
+                    id="sw-shuffle"
+                    checked={shuffleQuestions}
+                    onCheckedChange={setShuffleQuestions}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">
-                    End Date & Time
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="sw-single" className="text-xs text-foreground cursor-pointer">
+                      Single Attempt Only
+                    </Label>
+                    <p className="text-[10px] text-muted-foreground">
+                      Restricts candidates to 1 attempt per device.
+                    </p>
+                  </div>
+                  <Switch
+                    id="sw-single"
+                    checked={singleAttemptOnly}
+                    onCheckedChange={setSingleAttemptOnly}
                   />
                 </div>
               </div>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                Candidates can only attempt within this window. Leave blank for anytime access.
-              </p>
-            </div>
 
-            {/* Candidate Limit & Available Exam Sheets */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                  <span>Available Sheets (Candidate Limit)</span>
-                </label>
-                {maxCandidates ? (
-                  <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/70 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
-                    {maxCandidates} sheets
-                  </span>
-                ) : (
-                  <span className="text-[10px] text-slate-400">Unlimited</span>
-                )}
-              </div>
-              <input
-                type="number"
-                min="1"
-                placeholder="e.g. 50 (leave empty for unlimited)"
-                value={maxCandidates}
-                onChange={(e) => setMaxCandidates(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
-              />
-              <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                Limits candidate attempts. Once full, students will see <strong>"No more sheets are available"</strong>.
-              </p>
-            </div>
+              <Separator />
 
-            {/* Switches */}
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <label className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                <span>Active & Accepting Submissions</span>
-                <input
-                  type="checkbox"
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                  className="w-4 h-4 text-indigo-600 rounded cursor-pointer"
-                />
-              </label>
-
-              <label className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                <span>Shuffle Questions for Students</span>
-                <input
-                  type="checkbox"
-                  checked={shuffleQuestions}
-                  onChange={(e) => setShuffleQuestions(e.target.checked)}
-                  className="w-4 h-4 text-indigo-600 rounded cursor-pointer"
-                />
-              </label>
-
-              <label className="flex items-start justify-between text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
-                <div className="pr-2">
-                  <span className="block font-semibold">Single Attempt Only</span>
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal leading-tight block mt-0.5">
-                    Strictly limits candidates to 1 attempt per browser/device.
-                  </span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={singleAttemptOnly}
-                  onChange={(e) => setSingleAttemptOnly(e.target.checked)}
-                  className="w-4 h-4 text-indigo-600 rounded cursor-pointer shrink-0 mt-0.5"
-                />
-              </label>
-
-              {/* Exam Security Mode Selection */}
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                  Exam Mode & Proctoring
-                </span>
+              {/* Proctoring Mode */}
+              <div className="space-y-2.5">
+                <Label className="uppercase tracking-wider text-[11px]">
+                  Exam Mode &amp; Proctoring
+                </Label>
 
                 <div className="grid grid-cols-2 gap-2">
-                  {/* Option 1: Standard Mode */}
                   <button
                     type="button"
                     onClick={() => setEnableAiProctoring(false)}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
                       !enableAiProctoring
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/60 ring-2 ring-indigo-500/20'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-slate-300'
+                        ? 'border-foreground bg-secondary ring-1 ring-foreground/20'
+                        : 'border-border bg-card hover:bg-secondary/50'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold text-xs text-slate-900 dark:text-white">Standard Mode</span>
-                        {!enableAiProctoring && <span className="w-2 h-2 rounded-full bg-indigo-600" />}
-                      </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">
-                        No camera required. Self-paced & relaxed test.
-                      </p>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-semibold text-xs">Standard</span>
+                      {!enableAiProctoring && <span className="size-2 rounded-full bg-foreground" />}
                     </div>
+                    <p className="text-[10px] text-muted-foreground leading-snug">
+                      No camera required.
+                    </p>
                   </button>
 
-                  {/* Option 2: AI Proctored Mode */}
                   <button
                     type="button"
                     onClick={() => setEnableAiProctoring(true)}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
                       enableAiProctoring
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/60 ring-2 ring-indigo-500/20'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-slate-300'
+                        ? 'border-foreground bg-secondary ring-1 ring-foreground/20'
+                        : 'border-border bg-card hover:bg-secondary/50'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-1">
-                          <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                          <span>AI Proctored</span>
-                        </span>
-                        {enableAiProctoring && <span className="w-2 h-2 rounded-full bg-indigo-600" />}
-                      </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">
-                        Mandatory camera, facial AI & tab lock.
-                      </p>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-semibold text-xs flex items-center gap-1">
+                        <ShieldCheck className="size-3.5 text-emerald-500" />
+                        <span>AI Proctored</span>
+                      </span>
+                      {enableAiProctoring && <span className="size-2 rounded-full bg-emerald-500" />}
                     </div>
+                    <p className="text-[10px] text-muted-foreground leading-snug">
+                      Webcam, audio &amp; tab lock.
+                    </p>
                   </button>
                 </div>
 
                 {enableAiProctoring && (
-                  <div className="mt-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
-                    <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block">
-                      Auto-Terminate After Strikes:
-                    </label>
-                    <select
-                      value={maxViolationsAllowed}
-                      onChange={(e) => setMaxViolationsAllowed(Number(e.target.value))}
-                      className="w-full p-1.5 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  <div className="p-3 rounded-lg bg-secondary/70 border border-border space-y-1.5 animate-in fade-in-0 duration-150">
+                    <Label className="text-[11px]">Auto-Terminate After Strikes</Label>
+                    <Select
+                      value={String(maxViolationsAllowed)}
+                      onValueChange={(val) => setMaxViolationsAllowed(Number(val))}
                     >
-                      <option value={1}>1 Strike (Strict - Terminate immediately)</option>
-                      <option value={2}>2 Strikes (High security)</option>
-                      <option value={3}>3 Strikes (Standard recommended)</option>
-                      <option value={5}>5 Strikes (Lenient)</option>
-                      <option value={999}>Unlimited (Log violations only, no auto-termination)</option>
-                    </select>
+                      <SelectTrigger className="h-8 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">1 Strike (Strict)</SelectItem>
+                        <SelectItem value="2">2 Strikes (High security)</SelectItem>
+                        <SelectItem value="3">3 Strikes (Recommended)</SelectItem>
+                        <SelectItem value="5">5 Strikes (Lenient)</SelectItem>
+                        <SelectItem value="999">Unlimited (Log only)</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 )}
               </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
-          {/* Quick Summary Pill */}
-          <div className="bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-900/60 rounded-2xl p-3.5 text-xs space-y-1.5 transition-colors">
-            <div className="flex justify-between font-bold text-indigo-900 dark:text-indigo-200">
-              <span>Total Questions:</span>
-              <span>{questions.length}</span>
-            </div>
-            <div className="flex justify-between font-bold text-indigo-900 dark:text-indigo-200">
-              <span>Total Marks:</span>
-              <span>{totalCalculatedMarks} pts</span>
-            </div>
-            <div className="flex justify-between text-indigo-700 dark:text-indigo-300">
-              <span>Time Allowed:</span>
-              <span>{durationMinutes} minutes</span>
-            </div>
-            <div className="flex justify-between text-indigo-700 dark:text-indigo-300">
-              <span>Available Sheets:</span>
-              <span className="font-semibold">{maxCandidates ? `${maxCandidates} sheets` : 'Unlimited'}</span>
-            </div>
-            <div className="flex justify-between text-indigo-700 dark:text-indigo-300">
-              <span>Attempt Policy:</span>
-              <span className="font-semibold">{singleAttemptOnly ? '1 Attempt Only' : 'Multiple Allowed'}</span>
-            </div>
-            {(startTime || endTime) && (
-              <div className="pt-1.5 mt-1 border-t border-indigo-200/60 dark:border-indigo-900/60 text-[11px] text-indigo-800 dark:text-indigo-300 space-y-0.5">
-                {startTime && (
-                  <div className="truncate">
-                    <span className="font-semibold">Starts:</span> {new Date(startTime).toLocaleString()}
-                  </div>
-                )}
-                {endTime && (
-                  <div className="truncate">
-                    <span className="font-semibold">Ends:</span> {new Date(endTime).toLocaleString()}
-                  </div>
-                )}
+          {/* Summary Card */}
+          <Card className="bg-secondary/50">
+            <CardContent className="p-4 text-xs space-y-2">
+              <div className="flex justify-between font-semibold">
+                <span>Total Questions</span>
+                <span className="font-mono">{questions.length}</span>
               </div>
-            )}
-          </div>
+              <div className="flex justify-between font-semibold">
+                <span>Total Marks</span>
+                <span className="font-mono">{totalCalculatedMarks} pts</span>
+              </div>
+              <div className="flex justify-between text-muted-foreground">
+                <span>Time Allowed</span>
+                <span className="font-mono">{durationMinutes} min</span>
+              </div>
+              <div className="flex justify-between text-muted-foreground">
+                <span>Available Sheets</span>
+                <span className="font-mono">{maxCandidates ? `${maxCandidates}` : 'Unlimited'}</span>
+              </div>
+              <div className="flex justify-between text-muted-foreground">
+                <span>Attempt Policy</span>
+                <span>{singleAttemptOnly ? '1 Attempt Only' : 'Multiple'}</span>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Right Column: MCQ Builders + Questions List */}
-        <div className="lg:col-span-2 space-y-4 sm:space-y-6">
-          
-          {/* MCQ Creation Tabs */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-1.5 sm:p-2 shadow-xs transition-colors">
-            <div className="grid grid-cols-3 gap-1 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('manual')}
-                className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2 sm:py-2.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === 'manual'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="truncate">Form</span>
-              </button>
+        {/* Right: MCQ Builders & Question List */}
+        <div className="lg:col-span-2 space-y-5">
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'manual' | 'text' | 'pdf')}>
+            <TabsList className="grid grid-cols-3 w-full h-10">
+              <TabsTrigger value="manual" className="h-8 text-xs">
+                <Plus className="size-3.5" />
+                <span>Manual Form</span>
+              </TabsTrigger>
+              <TabsTrigger value="text" className="h-8 text-xs">
+                <FileText className="size-3.5" />
+                <span>From Text</span>
+              </TabsTrigger>
+              <TabsTrigger value="pdf" className="h-8 text-xs">
+                <FileUp className="size-3.5" />
+                <span>From PDF</span>
+              </TabsTrigger>
+            </TabsList>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('text')}
-                className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2 sm:py-2.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === 'text'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="truncate">From Text</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('pdf')}
-                className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2 sm:py-2.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === 'pdf'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <FileUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="truncate">From PDF</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Builder Body according to tab */}
-          <div>
-            {activeTab === 'manual' && (
+            <TabsContent value="manual">
               <McqBuilderManual onAddQuestion={handleAddQuestion} />
-            )}
-            {activeTab === 'text' && (
+            </TabsContent>
+            <TabsContent value="text">
               <McqBuilderText onAddQuestions={handleAddMultipleQuestions} />
-            )}
-            {activeTab === 'pdf' && (
+            </TabsContent>
+            <TabsContent value="pdf">
               <McqBuilderPdf onAddQuestions={handleAddMultipleQuestions} />
-            )}
-          </div>
+            </TabsContent>
+          </Tabs>
 
-          {/* Current Exam Question List */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4 transition-colors">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
-                  Questions in Exam ({questions.length})
-                </h3>
-              </div>
-              <span className="text-[11px] sm:text-xs font-semibold px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-full border border-slate-200 dark:border-slate-700">
+          {/* Question List */}
+          <Card>
+            <CardHeader className="py-4 px-5 border-b border-border flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Layers className="size-4 text-muted-foreground" />
+                <span>Questions in Exam ({questions.length})</span>
+              </CardTitle>
+              <Badge variant="secondary" className="font-mono">
                 Total: {totalCalculatedMarks} Pts
-              </span>
-            </div>
+              </Badge>
+            </CardHeader>
 
-            {questions.length === 0 ? (
-              <div className="text-center py-8 sm:py-10 px-4 bg-slate-50 dark:bg-slate-850 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
-                <HelpCircle className="w-8 h-8 text-slate-400 dark:text-slate-500 mx-auto mb-2" />
-                <p className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">No questions added yet</p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 max-w-sm mx-auto mt-1">
-                  Use the Manual Form, Paste Text, or Upload PDF above to add questions to this exam.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2.5 sm:space-y-3 max-h-[500px] overflow-y-auto pr-0.5">
-                {questions.map((q, idx) => (
-                  <div
-                    key={q.id}
-                    className="p-3 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-all space-y-2 text-xs"
-                  >
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex items-start gap-2 flex-1 min-w-0">
-                        <span className="w-5 h-5 rounded-md bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold flex items-center justify-center shrink-0 text-[10px]">
-                          {idx + 1}
-                        </span>
-                        <p className="font-semibold text-slate-900 dark:text-white leading-snug">
-                          {q.questionText}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <div className="flex items-center gap-1">
-                          <label className="text-[10px] text-slate-500 dark:text-slate-400">Pts:</label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="50"
-                            value={q.marks || 1}
-                            onChange={(e) => handleQuestionMarksChange(q.id, Number(e.target.value))}
-                            className="w-10 sm:w-12 px-1 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-center font-bold text-slate-800 dark:text-white text-xs"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteQuestion(q.id)}
-                          className="p-1 sm:p-1.5 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                          title="Delete Question"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Options list */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-0 sm:pl-7">
-                      {q.options.map((opt, oIdx) => {
-                        const isCorrect = q.correctOptionIndex === oIdx;
-                        return (
-                          <div
-                            key={oIdx}
-                            className={`p-1.5 rounded-md text-[11px] flex items-center gap-1.5 ${
-                              isCorrect
-                                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-bold border border-emerald-300 dark:border-emerald-700'
-                                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                            }`}
-                          >
-                            <span className="font-mono text-slate-400 dark:text-slate-500">{String.fromCharCode(65 + oIdx)})</span>
-                            <span className="truncate">{opt}</span>
-                            {isCorrect && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 ml-auto shrink-0" />}
+            <CardContent className="p-5">
+              {questions.length === 0 ? (
+                <div className="text-center py-10 px-4 bg-secondary/40 rounded-lg border border-dashed border-border">
+                  <HelpCircle className="size-8 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-xs sm:text-sm font-medium text-foreground">No questions added yet</p>
+                  <p className="text-[11px] text-muted-foreground max-w-sm mx-auto mt-1">
+                    Use Manual Form, Paste Text, or Upload PDF above to populate this assessment.
+                  </p>
+                </div>
+              ) : (
+                <ScrollArea className="max-h-[500px] pr-2">
+                  <div className="space-y-3">
+                    {questions.map((q, idx) => (
+                      <div
+                        key={q.id}
+                        className="p-3.5 rounded-lg border border-border bg-secondary/30 hover:bg-secondary/60 transition-colors space-y-2.5 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                            <span className="size-5 rounded bg-primary text-primary-foreground font-mono font-semibold flex items-center justify-center shrink-0 text-[10px]">
+                              {idx + 1}
+                            </span>
+                            <p className="font-medium text-foreground leading-snug">
+                              {q.questionText}
+                            </p>
                           </div>
-                        );
-                      })}
-                    </div>
 
-                    {q.explanation && (
-                      <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 italic pl-0 sm:pl-7">
-                        Note: {q.explanation}
-                      </p>
-                    )}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex items-center gap-1">
+                              <Label className="text-[10px]">Pts:</Label>
+                              <Input
+                                type="number"
+                                min="1"
+                                max="50"
+                                value={q.marks || 1}
+                                onChange={(e) => handleQuestionMarksChange(q.id, Number(e.target.value))}
+                                className="w-12 h-7 px-1 text-center font-mono text-xs"
+                              />
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              onClick={() => handleDeleteQuestion(q.id)}
+                              className="text-muted-foreground hover:text-red-500"
+                              title="Delete Question"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:pl-7">
+                          {q.options.map((opt, oIdx) => {
+                            const isCorrect = q.correctOptionIndex === oIdx;
+                            return (
+                              <div
+                                key={oIdx}
+                                className={`p-2 rounded-md text-[11px] flex items-center gap-1.5 border ${
+                                  isCorrect
+                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium border-emerald-500/30'
+                                    : 'bg-background text-muted-foreground border-border'
+                                }`}
+                              >
+                                <span className="font-mono opacity-70">{String.fromCharCode(65 + oIdx)}.</span>
+                                <span className="truncate">{opt}</span>
+                                {isCorrect && <Check className="size-3.5 text-emerald-500 ml-auto shrink-0" />}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {q.explanation && (
+                          <p className="text-[11px] text-muted-foreground italic sm:pl-7">
+                            Note: {q.explanation}
+                          </p>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-
+                </ScrollArea>
+              )}
+            </CardContent>
+          </Card>
         </div>
-
       </div>
     </div>
   );

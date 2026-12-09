@@ -23,8 +23,44 @@ import {
   EyeOff,
   RotateCcw,
   Check,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Lock,
+  BookOpen
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { Textarea } from '@/components/ui/textarea';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Kbd } from '@/components/ui/kbd';
+import { Separator } from '@/components/ui/separator';
 import { Exam, SanitizedQuestion, ProctoringViolation } from '../../types/exam';
 import { QuestionPalette } from './QuestionPalette';
 import { useExamStore } from '../../store/useExamStore';
@@ -139,6 +175,8 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
   const [endedByTeacherNotice, setEndedByTeacherNotice] = useState<boolean>(false);
   const [showInstructionsModal, setShowInstructionsModal] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [showFullscreenExitConfirm, setShowFullscreenExitConfirm] = useState<boolean>(false);
   const [submitStage, setSubmitStage] = useState<number>(1);
   const [submitStatusText, setSubmitStatusText] = useState<string>('Syncing responses with Cloud Database...');
 
@@ -212,6 +250,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
   ) => {
     if (submittedRef.current) return;
     submittedRef.current = true;
+    setIsSubmitted(true);
     setIsSubmitting(true);
     setShowSubmitModal(false);
 
@@ -860,12 +899,18 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
       handleRequestFullscreen();
     } else {
       if (isProctored) {
-        const confirmExit = window.confirm('Warning: Fullscreen is required for this proctored exam. Exiting full screen will be logged as a security violation strike. Are you sure you want to exit fullscreen?');
-        if (!confirmExit) return;
+        setShowFullscreenExitConfirm(true);
+        return;
       }
       document.exitFullscreen?.().catch(() => {});
       setIsFullscreen(false);
     }
+  };
+
+  const confirmExitFullscreen = () => {
+    setShowFullscreenExitConfirm(false);
+    document.exitFullscreen?.().catch(() => {});
+    setIsFullscreen(false);
   };
 
   // Scratchpad storage
@@ -934,9 +979,8 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
             }
           : undefined
       }
-      className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-200 exam-security-protected select-none relative"
+      className="min-h-screen bg-background text-foreground flex flex-col transition-colors duration-200 exam-security-protected select-none relative"
     >
-      
       {/* Background Anti-Leak Identification Watermark */}
       {isProctored && (
         <AntiLeakWatermark
@@ -945,239 +989,260 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
           examCode={exam.code}
         />
       )}
-      
-      {/* Sticky Clean Exam Header Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-xs transition-colors">
-        
-        {/* Main Navbar Row */}
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between gap-2.5">
-          
-          {/* Left: Exam Identity & Candidate */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
-            <span className="text-[10px] sm:text-xs font-mono font-black px-1.5 sm:px-2 py-0.5 rounded-md sm:rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 shrink-0">
+
+      {/* Vercel-style Sticky Exam Header */}
+      <header className="sticky top-0 z-30 bg-background/85 backdrop-blur-md border-b border-border transition-colors">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between gap-2.5">
+          {/* Left: Exam Identity */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Badge variant="outline" className="font-mono text-[10px] sm:text-xs rounded-md shrink-0">
               {exam.code}
-            </span>
-            <span className={`hidden sm:inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${
-              isProctored
-                ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
-                : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-            }`}>
-              {isProctored ? '🔒 AI Proctored' : '📖 Standard Mode'}
-            </span>
+            </Badge>
+            <Badge
+              variant={isProctored ? 'destructive' : 'success'}
+              className="hidden sm:inline-flex text-[10px] rounded-md shrink-0"
+            >
+              {isProctored ? (
+                <>
+                  <Lock className="size-2.5" />
+                  <span>AI Proctored</span>
+                </>
+              ) : (
+                <>
+                  <BookOpen className="size-2.5" />
+                  <span>Standard Mode</span>
+                </>
+              )}
+            </Badge>
             <div className="min-w-0 flex-1">
-              <h2 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm md:text-base leading-tight truncate">
+              <h2 className="font-semibold text-foreground text-xs sm:text-sm md:text-base leading-tight truncate tracking-tight">
                 {exam.title}
               </h2>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate hidden xs:block mt-0.5">
-                Candidate: <span className="font-semibold text-slate-700 dark:text-slate-300">{studentName}</span>
+              <p className="text-[10px] text-muted-foreground truncate hidden xs:block">
+                Candidate: <span className="font-medium text-foreground">{studentName}</span>
               </p>
             </div>
           </div>
 
-          {/* Right Action Cluster: Clean & Uncluttered */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto">
-            
-            {/* Prominent Countdown Timer */}
+          {/* Right Action Cluster */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
+            {/* Countdown Timer */}
             <div
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border font-mono font-black text-xs sm:text-sm transition-all shadow-xs ${
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md border font-mono font-semibold text-xs sm:text-sm tabular-nums transition-colors ${
                 isTimeUrgent
-                  ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 animate-pulse'
+                  ? 'bg-red-500/10 border-red-500/40 text-red-600 dark:text-red-400 animate-pulse'
                   : isTimeWarning
-                  ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300'
-                  : 'bg-slate-900 dark:bg-slate-800 text-white border-slate-800 dark:border-slate-700'
+                  ? 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                  : 'bg-primary text-primary-foreground border-transparent'
               }`}
             >
-              <Clock className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isTimeUrgent ? 'text-rose-600 dark:text-rose-400' : 'text-indigo-400'}`} />
+              <Clock className="size-3.5 sm:size-4" />
               <span>{formatTimer(secondsRemaining)}</span>
             </div>
 
-            {/* Mobile Controls: Sleek Day/Night + Tools Menu Button */}
+            {/* Mobile Controls */}
             <div className="flex sm:hidden items-center gap-1">
-              {/* Quick Dark Mode Toggle */}
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon-sm"
                 onClick={toggleTheme}
                 aria-label="Toggle Theme"
-                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-                className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-amber-400 transition-colors cursor-pointer"
               >
                 {theme === 'dark' ? (
-                  <Sun className="w-3.5 h-3.5 text-amber-400" />
+                  <Sun className="size-3.5 text-amber-400" />
                 ) : (
-                  <Moon className="w-3.5 h-3.5 text-slate-600" />
+                  <Moon className="size-3.5 text-muted-foreground" />
                 )}
-              </button>
+              </Button>
 
-              {/* Tools Tray Trigger (Replaces the 5 cluttered buttons with 1 elegant drawer) */}
-              <button
+              <Button
                 type="button"
+                variant={showMobileTools ? 'default' : 'outline'}
+                size="icon-sm"
                 onClick={() => setShowMobileTools(!showMobileTools)}
                 aria-label="Exam Tools"
-                title="Display tools & settings"
-                className={`p-1.5 rounded-xl border transition-all cursor-pointer ${
-                  showMobileTools
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-indigo-600'
-                }`}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-              </button>
+                <SlidersHorizontal className="size-3.5" />
+              </Button>
             </div>
 
-            {/* Desktop-Only Tools Cluster */}
+            {/* Desktop Tools Cluster */}
             <div className="hidden sm:flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleCycleTextSize}
-                title={`Adjust text size (Current: ${textSize})`}
-                className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer flex items-center gap-0.5 text-xs font-bold"
-              >
-                <Type className="w-3.5 h-3.5" />
-                <span className="text-[9px] uppercase font-black">{textSize === 'normal' ? '1x' : textSize === 'large' ? '1.2x' : '1.4x'}</span>
-              </button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCycleTextSize}
+                    className="h-8 px-2 font-mono text-[11px]"
+                  >
+                    <Type className="size-3.5" />
+                    <span>{textSize === 'normal' ? '1x' : textSize === 'large' ? '1.2x' : '1.4x'}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Cycle text size ({textSize})</TooltipContent>
+              </Tooltip>
 
-              <button
-                type="button"
-                onClick={() => setShowScratchpad(true)}
-                title="Open Rough Calculation Notes / Scratchpad"
-                className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
-              >
-                <StickyNote className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    onClick={() => setShowScratchpad(true)}
+                  >
+                    <StickyNote className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Open Rough Scratchpad</TooltipContent>
+              </Tooltip>
 
-              <button
-                type="button"
-                onClick={handleToggleFullscreen}
-                title={isFullscreen ? "Exit Fullscreen" : "Enter Distraction-Free Fullscreen"}
-                className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
-              >
-                {isFullscreen ? <Minimize className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Maximize className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
-              </button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    onClick={handleToggleFullscreen}
+                  >
+                    {isFullscreen ? <Minimize className="size-3.5" /> : <Maximize className="size-3.5" />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}</TooltipContent>
+              </Tooltip>
 
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label="Toggle Theme"
-                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-                className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-amber-400 transition-colors cursor-pointer"
-              >
-                {theme === 'dark' ? (
-                  <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
-                ) : (
-                  <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-600" />
-                )}
-              </button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    onClick={toggleTheme}
+                    aria-label="Toggle Theme"
+                  >
+                    {theme === 'dark' ? (
+                      <Sun className="size-3.5 text-amber-400" />
+                    ) : (
+                      <Moon className="size-3.5 text-muted-foreground" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</TooltipContent>
+              </Tooltip>
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setShowInstructionsModal(true)}
-                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
-                title="Review Exam Rules & Instructions"
+                className="h-8 text-xs"
               >
-                <HelpCircle className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <HelpCircle className="size-3.5" />
                 <span>Rules</span>
-              </button>
+              </Button>
             </div>
 
-            {/* Submit Button (Visible on ALL devices including mobile) */}
-            <button
+            <Button
               type="button"
+              variant="success"
+              size="sm"
               onClick={() => setShowSubmitModal(true)}
-              className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-xs transition-all cursor-pointer shrink-0"
+              className="h-8 font-semibold text-xs"
               title="Submit Exam & View Final Scorecard"
             >
-              <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <Send className="size-3.5" />
               <span>Submit</span>
-            </button>
-
+            </Button>
           </div>
-
         </div>
 
-        {/* Mobile Tools Dropdown Panel */}
+        {/* Mobile Tools Dropdown */}
         {showMobileTools && (
-          <div className="sm:hidden border-t border-slate-200 dark:border-slate-800 bg-white/98 dark:bg-slate-900/98 backdrop-blur-md px-3 py-2.5 space-y-2.5 animate-fadeIn shadow-lg">
-            <div className="flex items-center justify-between text-xs font-semibold">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500">
-                Exam Preferences & Tools
+          <div className="sm:hidden border-t border-border bg-background/95 backdrop-blur-md px-3 py-3 space-y-2.5 animate-in fade-in-0 slide-in-from-top-1 duration-150">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                Exam Preferences &amp; Tools
               </span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setShowMobileTools(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5"
               >
-                <X className="w-4 h-4" />
-              </button>
+                <X className="size-3.5" />
+              </Button>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={handleCycleTextSize}
-                className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 active:scale-95 transition-all cursor-pointer"
+                className="h-auto py-2.5 flex-col gap-1 text-xs"
               >
-                <Type className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mb-1" />
-                <span className="text-[10px] text-slate-400">Text Size</span>
-                <span className="font-bold text-xs">{textSize === 'normal' ? '1x Normal' : textSize === 'large' ? '1.2x Large' : '1.4x XL'}</span>
-              </button>
+                <Type className="size-4" />
+                <span className="text-[10px] text-muted-foreground">Text Size</span>
+                <span className="font-semibold text-[11px]">
+                  {textSize === 'normal' ? '1x' : textSize === 'large' ? '1.2x' : '1.4x'}
+                </span>
+              </Button>
 
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={() => {
                   setShowMobileTools(false);
                   setShowScratchpad(true);
                 }}
-                className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 active:scale-95 transition-all cursor-pointer"
+                className="h-auto py-2.5 flex-col gap-1 text-xs"
               >
-                <StickyNote className="w-4 h-4 text-amber-500 mb-1" />
-                <span className="text-[10px] text-slate-400">Rough Work</span>
-                <span className="font-bold text-xs">Scratchpad</span>
-              </button>
+                <StickyNote className="size-4 text-amber-500" />
+                <span className="text-[10px] text-muted-foreground">Rough Work</span>
+                <span className="font-semibold text-[11px]">Scratchpad</span>
+              </Button>
 
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={() => {
                   setShowMobileTools(false);
                   setShowInstructionsModal(true);
                 }}
-                className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 active:scale-95 transition-all cursor-pointer"
+                className="h-auto py-2.5 flex-col gap-1 text-xs"
               >
-                <HelpCircle className="w-4 h-4 text-emerald-500 mb-1" />
-                <span className="text-[10px] text-slate-400">Guidelines</span>
-                <span className="font-bold text-xs">Rules</span>
-              </button>
+                <HelpCircle className="size-4 text-emerald-500" />
+                <span className="text-[10px] text-muted-foreground">Guidelines</span>
+                <span className="font-semibold text-[11px]">Rules</span>
+              </Button>
             </div>
 
-            <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
-              <button
+            <div className="flex items-center justify-between pt-1 border-t border-border text-xs">
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={handleToggleFullscreen}
-                className="flex items-center gap-1.5 py-1 px-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
               >
-                {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
-                <span className="text-[11px]">{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
-              </button>
+                {isFullscreen ? <Minimize className="size-3.5" /> : <Maximize className="size-3.5" />}
+                <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+              </Button>
 
-              <span className="text-[10px] text-slate-400">
-                Responses auto-save in real-time
+              <span className="text-[10px] text-muted-foreground">
+                Auto-saving in real time
               </span>
             </div>
           </div>
         )}
 
         {/* Global Test Progress Line */}
-        <div className="w-full bg-slate-100 dark:bg-slate-800/80 h-1">
-          <div 
-            className="bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 h-full transition-all duration-300 ease-out"
-            style={{ width: `${completionPercent}%` }}
-          />
-        </div>
+        <Progress value={completionPercent} className="h-1 rounded-none border-0" indicatorClassName="bg-emerald-500" />
 
-        {/* Integrated Question Carousel Strip */}
-        <div className="bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-1.5 px-2.5 sm:px-6">
+        {/* Question Carousel Strip */}
+        <div className="bg-secondary/50 border-t border-border py-1.5 px-2.5 sm:px-6">
           <div className="max-w-7xl mx-auto flex items-center gap-2">
-            
-            <div 
+            <div
               ref={stripScrollRef}
               className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5 flex-1 scroll-smooth"
             >
@@ -1186,14 +1251,18 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
                 const isAnswered = userAnswers[q.id] !== undefined && userAnswers[q.id] !== null;
                 const isMarked = markedForReview.has(q.id);
 
-                let pillStyles = 'bg-white dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700';
+                let pillStyles =
+                  'bg-background text-muted-foreground hover:text-foreground hover:bg-accent border-border';
 
                 if (isCurrent) {
-                  pillStyles = 'bg-indigo-600 text-white font-extrabold ring-2 ring-indigo-400 dark:ring-indigo-500 shadow-xs scale-105';
+                  pillStyles =
+                    'bg-primary text-primary-foreground border-primary ring-2 ring-ring/40 font-semibold';
                 } else if (isMarked) {
-                  pillStyles = 'bg-amber-500 text-white font-bold border-amber-600';
+                  pillStyles =
+                    'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 font-semibold';
                 } else if (isAnswered) {
-                  pillStyles = 'bg-emerald-600 text-white font-bold border-emerald-700';
+                  pillStyles =
+                    'bg-emerald-600 text-white border-emerald-700 font-semibold';
                 }
 
                 return (
@@ -1202,289 +1271,288 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
                     ref={isCurrent ? activePillRef : null}
                     type="button"
                     onClick={() => handleNavigateQuestion(idx)}
-                    className={`min-w-[32px] sm:min-w-[38px] h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition-all shrink-0 select-none border active:scale-95 ${pillStyles}`}
+                    className={`min-w-[32px] sm:min-w-[36px] h-7 sm:h-8 px-2 rounded-md text-[11px] sm:text-xs font-mono flex items-center justify-center gap-1 cursor-pointer transition-all shrink-0 select-none border active:scale-95 ${pillStyles}`}
                     title={`Question ${idx + 1}${isAnswered ? ' (Answered)' : ''}${isMarked ? ' (Marked for review)' : ''}`}
                   >
                     <span>{idx + 1}</span>
                     {isMarked && !isCurrent && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0" />
-                    )}
-                    {isAnswered && !isCurrent && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0" />
+                      <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
                     )}
                   </button>
                 );
               })}
             </div>
 
-            {/* Quick Palette Drawer Pill Trigger */}
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() => setShowMobilePalette(true)}
-              className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg sm:rounded-xl bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-slate-200 dark:border-slate-700 text-xs font-bold shrink-0 hover:border-indigo-300 shadow-2xs cursor-pointer"
+              className="h-7 sm:h-8 font-mono shrink-0"
               title="Open Full Question Palette"
             >
-              <Layers className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span className="text-[11px] font-mono font-bold">{currentIndex + 1}/{orderedQuestions.length}</span>
-            </button>
-
+              <Layers className="size-3.5" />
+              <span>
+                {currentIndex + 1}/{orderedQuestions.length}
+              </span>
+            </Button>
           </div>
         </div>
-
       </header>
 
-      {/* Real-time AI Proctor Warning Banner (Only in Proctored Mode) */}
+      {/* AI Proctor Warning Banner */}
       {isProctored && activeViolationAlert && !isTerminatedByProctor && (
-        <div className="bg-red-600 text-white px-3 sm:px-4 py-2 text-xs flex items-center justify-between shadow-md transition-all animate-fadeIn">
+        <Alert
+          variant="destructive"
+          className="rounded-none border-x-0 border-t-0 bg-red-600 text-white border-red-700 py-2 px-4 flex items-center justify-between animate-in fade-in-0 slide-in-from-top-1 duration-200 [&>svg]:text-white"
+        >
           <div className="flex items-center gap-2 max-w-5xl mx-auto">
-            <ShieldAlert className="w-4 h-4 text-white shrink-0 animate-pulse" />
-            <span className="text-[11px] sm:text-xs font-semibold">
-              <strong className="uppercase tracking-wider">AI Proctor Warning:</strong> {activeViolationAlert.message} ({violations.length}/{maxViolationsAllowed} violations logged)
-            </span>
+            <ShieldAlert className="size-4 shrink-0 animate-pulse" />
+            <AlertDescription className="text-white text-[11px] sm:text-xs font-medium">
+              <strong className="uppercase tracking-wider">AI Proctor Warning:</strong>{' '}
+              {activeViolationAlert.message} ({violations.length}/{maxViolationsAllowed} strikes)
+            </AlertDescription>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={() => setActiveViolationAlert(null)}
-            className="text-white/80 hover:text-white p-1 cursor-pointer"
+            className="text-white/80 hover:text-white hover:bg-white/15 shrink-0"
           >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+            <X className="size-3.5" />
+          </Button>
+        </Alert>
       )}
 
-      {/* Tab Switch Warning Banner (Only in Proctored Mode) */}
+      {/* Tab Switch Warning Banner */}
       {isProctored && showTabWarning && (
-        <div className="bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-900/60 px-3 sm:px-4 py-2 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between">
+        <Alert
+          variant="warning"
+          className="rounded-none border-x-0 border-t-0 py-2 px-4 flex items-center justify-between"
+        >
           <div className="flex items-center gap-2 max-w-5xl mx-auto">
-            <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span className="text-[11px] sm:text-xs">
-              <strong>Warning:</strong> Tab change detected ({tabSwitchCount} time{tabSwitchCount > 1 ? 's' : ''}). Stay on this window.
-            </span>
+            <ShieldAlert className="size-4 shrink-0" />
+            <AlertDescription className="text-[11px] sm:text-xs">
+              <strong>Warning:</strong> Tab change detected ({tabSwitchCount} time{tabSwitchCount > 1 ? 's' : ''}). Remain on this window.
+            </AlertDescription>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={() => setShowTabWarning(false)}
-            className="text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-200 p-1 cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+            <X className="size-3.5" />
+          </Button>
+        </Alert>
       )}
 
       {/* Main Exam Workspace */}
-      <main 
+      <main
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="flex-1 max-w-7xl w-full mx-auto p-2.5 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-6 pb-28 lg:pb-8"
+        className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 pb-28 lg:pb-8"
       >
-        
         {/* Left 2 Cols: Question Card */}
-        <div className="lg:col-span-2 space-y-3 sm:space-y-4">
+        <div className="lg:col-span-2 space-y-4">
           {currentQuestion && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-7 shadow-xs flex flex-col justify-between min-h-[440px] sm:min-h-[500px] transition-colors relative overflow-hidden">
-              
-              {/* Looking Away Obfuscation Overlay ("Blind Mode") */}
+            <Card className="min-h-[440px] sm:min-h-[500px] justify-between relative overflow-hidden p-4 sm:p-7">
+              {/* Looking Away Obfuscation Overlay */}
               {isProctored && isLookingAway && !isTerminatedByProctor && !isPrivacyShieldActive && (
-                <div className="absolute inset-0 z-20 backdrop-blur-md bg-slate-900/80 dark:bg-slate-950/90 rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center p-6 text-center select-none animate-fadeIn transition-all">
-                  <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border-2 border-amber-500/50 text-amber-400 flex items-center justify-center mb-3 shadow-lg shadow-amber-500/10 animate-pulse">
-                    <EyeOff className="w-7 h-7" />
+                <div className="absolute inset-0 z-20 backdrop-blur-md bg-black/85 flex flex-col items-center justify-center p-6 text-center select-none animate-in fade-in-0 duration-200">
+                  <div className="size-14 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center mb-3 animate-pulse">
+                    <EyeOff className="size-7" />
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold text-[10px] uppercase tracking-wider border border-amber-500/40 mb-2">
+                  <Badge variant="warning" className="mb-2 uppercase tracking-wider">
                     Gaze Shift Detected
-                  </span>
-                  <h4 className="font-black text-base sm:text-lg text-white">
-                    Question Obscured
-                  </h4>
-                  <p className="text-xs text-amber-200/90 mt-1 max-w-sm leading-relaxed">
-                    Please face forward and keep your eyes directly on the exam screen to view question content and options.
+                  </Badge>
+                  <h4 className="font-bold text-base sm:text-lg text-white">Question Obscured</h4>
+                  <p className="text-xs text-zinc-300 mt-1 max-w-sm leading-relaxed">
+                    Please face forward and keep your eyes on the exam screen to restore question visibility.
                   </p>
-                  <div className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-300 font-mono">
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                    <span>Continuous side glances will log violation strikes</span>
+                  <div className="mt-3 flex items-center gap-1.5 text-[11px] text-zinc-400 font-mono">
+                    <span className="size-2 rounded-full bg-amber-400 animate-ping" />
+                    <span>Continuous side glances log violation strikes</span>
                   </div>
                 </div>
               )}
 
-              {/* Question Content & Options (Deeply blurred when looking away) */}
-              <div 
+              {/* Question Content */}
+              <div
                 className="flex-1 flex flex-col justify-between transition-all duration-200"
-                style={{ filter: (isProctored && isLookingAway) ? 'blur(12px)' : 'none' }}
+                style={{ filter: isProctored && isLookingAway ? 'blur(12px)' : 'none' }}
               >
-                {/* Question Meta, Tags & Actions */}
                 <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800 mb-3 sm:mb-5">
-                  
-                  {/* Question & Mark Details */}
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs border border-indigo-100 dark:border-indigo-800">
-                      Question {currentIndex + 1} of {orderedQuestions.length}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-border mb-4 sm:mb-5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge variant="secondary" className="font-mono rounded-md text-xs">
+                        Question {currentIndex + 1} / {orderedQuestions.length}
+                      </Badge>
+                      <Badge variant="success" className="font-mono rounded-md text-[11px]">
+                        +{currentQuestion.marks || 1} mark{currentQuestion.marks > 1 ? 's' : ''}
+                      </Badge>
+                      {exam.negativeMarking > 0 && (
+                        <Badge variant="destructive" className="font-mono rounded-md text-[11px]">
+                          -{exam.negativeMarking} neg
+                        </Badge>
+                      )}
 
-                    <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] sm:text-[11px] border border-emerald-200 dark:border-emerald-800/80">
-                      +{currentQuestion.marks || 1} mark{currentQuestion.marks > 1 ? 's' : ''}
-                    </span>
+                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <span
+                          className={`size-1.5 rounded-full transition-all ${
+                            savedPulse ? 'bg-emerald-500 scale-125' : 'bg-muted-foreground/40'
+                          }`}
+                        />
+                        <span className="hidden sm:inline">Auto-saved</span>
+                      </div>
+                    </div>
 
-                    {exam.negativeMarking > 0 && (
-                      <span className="px-2 py-0.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-bold text-[10px] sm:text-[11px] border border-rose-200 dark:border-rose-800/80">
-                        -{exam.negativeMarking} neg
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant={markedForReview.has(currentQuestion.id) ? 'outline' : 'secondary'}
+                        size="xs"
+                        onClick={handleToggleMarkForReview}
+                        className={
+                          markedForReview.has(currentQuestion.id)
+                            ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                            : ''
+                        }
+                      >
+                        <Bookmark
+                          className={`size-3.5 ${
+                            markedForReview.has(currentQuestion.id) ? 'fill-amber-500 text-amber-500' : ''
+                          }`}
+                        />
+                        <span>{markedForReview.has(currentQuestion.id) ? 'Flagged' : 'Flag'}</span>
+                      </Button>
 
-                    {/* Auto-Saved Pulse Notification */}
-                    <div className="flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-                      <span className={`w-1.5 h-1.5 rounded-full ${savedPulse ? 'bg-emerald-500 scale-125' : 'bg-slate-300 dark:bg-slate-600'} transition-all`} />
-                      <span className="hidden sm:inline">Auto-saved</span>
+                      {userAnswers[currentQuestion.id] !== undefined && userAnswers[currentQuestion.id] !== null && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          onClick={handleClearResponse}
+                          className="text-red-600 dark:text-red-400 border-red-500/25 hover:bg-red-500/10"
+                          title="Clear chosen answer"
+                        >
+                          <RotateCcw className="size-3" />
+                          <span>Clear</span>
+                        </Button>
+                      )}
                     </div>
                   </div>
 
-                  {/* Actions: Review & Clear Response */}
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    
-                    {/* Mark for Review */}
-                    <button
-                      type="button"
-                      onClick={handleToggleMarkForReview}
-                      className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer select-none active:scale-95 ${
-                        markedForReview.has(currentQuestion.id)
-                          ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 ring-1 ring-amber-300 dark:ring-amber-700'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      <Bookmark className={`w-3.5 h-3.5 ${markedForReview.has(currentQuestion.id) ? 'fill-amber-500 text-amber-500' : 'text-slate-400 dark:text-slate-500'}`} />
-                      <span className="text-[11px] sm:text-xs">
-                        {markedForReview.has(currentQuestion.id) ? 'Flagged' : 'Flag'}
-                      </span>
-                    </button>
+                  {/* Question Statement */}
+                  <h3 className={`font-semibold text-foreground leading-relaxed mb-4 sm:mb-6 select-text ${getQuestionFontSizeClass()}`}>
+                    {currentQuestion.questionText}
+                  </h3>
 
-                    {/* Clear selection */}
-                    {userAnswers[currentQuestion.id] !== undefined && userAnswers[currentQuestion.id] !== null && (
-                      <button
-                        type="button"
-                        onClick={handleClearResponse}
-                        className="flex items-center gap-1 text-[11px] sm:text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-2 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 transition-colors cursor-pointer"
-                        title="Clear chosen answer"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Clear</span>
-                      </button>
-                    )}
+                  {/* Micro-hint for Mobile Swipe */}
+                  <div className="lg:hidden flex items-center justify-between text-[10px] text-muted-foreground mb-2">
+                    <span>Tap option to select • Tap slash icon to cross out</span>
+                    <span>Swipe to switch</span>
+                  </div>
+
+                  {/* Options List */}
+                  <div className="space-y-2.5">
+                    {currentQuestion.options.map((opt, optIdx) => {
+                      const isSelected = userAnswers[currentQuestion.id] === optIdx;
+                      const isEliminated = currentEliminated.includes(optIdx);
+                      const letter = String.fromCharCode(65 + optIdx);
+
+                      return (
+                        <div
+                          key={optIdx}
+                          onClick={() => handleSelectOption(optIdx)}
+                          className={`group p-3 sm:p-4 rounded-lg border transition-all cursor-pointer flex items-center gap-3 select-none active:scale-[0.99] relative ${
+                            isEliminated
+                              ? 'opacity-40 border-dashed border-border bg-secondary/40 line-through'
+                              : isSelected
+                              ? 'border-foreground bg-secondary ring-1 ring-foreground/20'
+                              : 'border-border bg-card hover:bg-secondary/60 hover:border-foreground/25'
+                          }`}
+                        >
+                          <div
+                            className={`size-7 sm:size-8 rounded-md flex items-center justify-center font-mono font-semibold text-xs shrink-0 transition-colors ${
+                              isSelected
+                                ? 'bg-primary text-primary-foreground'
+                                : isEliminated
+                                ? 'bg-secondary text-muted-foreground'
+                                : 'bg-secondary border border-border text-muted-foreground group-hover:text-foreground'
+                            }`}
+                          >
+                            {isSelected ? <Check className="size-4 stroke-[2.5]" /> : letter}
+                          </div>
+
+                          <span
+                            className={`leading-snug flex-1 ${getOptionFontSizeClass()} ${
+                              isSelected
+                                ? 'font-semibold text-foreground'
+                                : isEliminated
+                                ? 'text-muted-foreground line-through'
+                                : 'text-foreground/90'
+                            }`}
+                          >
+                            {opt}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={(e) => handleToggleEliminate(e, optIdx)}
+                            title={isEliminated ? 'Restore this option' : 'Eliminate this option'}
+                            className={`p-1.5 rounded-md transition-colors cursor-pointer shrink-0 ${
+                              isEliminated
+                                ? 'text-foreground bg-secondary'
+                                : 'text-muted-foreground/50 hover:text-foreground hover:bg-secondary'
+                            }`}
+                          >
+                            <EyeOff className="size-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Question Statement */}
-                <h3 className={`font-bold text-slate-900 dark:text-white leading-relaxed mb-4 sm:mb-6 select-text ${getQuestionFontSizeClass()}`}>
-                  {currentQuestion.questionText}
-                </h3>
+                {/* Desktop Navigation */}
+                <div className="hidden lg:flex pt-5 border-t border-border items-center justify-between gap-2 mt-6">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={currentIndex === 0}
+                    onClick={() => handleNavigateQuestion(currentIndex - 1)}
+                  >
+                    <ChevronLeft className="size-4" />
+                    <span>Previous</span>
+                  </Button>
 
-                {/* Micro-hint for Mobile Swipe */}
-                <div className="lg:hidden flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-500 mb-2 px-0.5">
-                  <span>Tap option to select • Tap <s>slash</s> to eliminate</span>
-                  <span>Swipe ↔ to change question</span>
-                </div>
-
-                {/* Interactive Options Cards */}
-                <div className="space-y-2.5 sm:space-y-3">
-                  {currentQuestion.options.map((opt, optIdx) => {
-                    const isSelected = userAnswers[currentQuestion.id] === optIdx;
-                    const isEliminated = currentEliminated.includes(optIdx);
-                    const letter = String.fromCharCode(65 + optIdx);
-
-                    return (
-                      <div
-                        key={optIdx}
-                        onClick={() => handleSelectOption(optIdx)}
-                        className={`group p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer flex items-center gap-3 select-none active:scale-[0.99] relative ${
-                          isEliminated
-                            ? 'opacity-40 border-dashed border-slate-300 dark:border-slate-700 bg-slate-100/50 dark:bg-slate-900/40 line-through'
-                            : isSelected
-                            ? 'border-indigo-600 dark:border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/50 shadow-xs ring-2 ring-indigo-600/20 dark:ring-indigo-500/30'
-                            : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                        }`}
-                      >
-                        {/* Letter indicator / Radio */}
-                        <div
-                          className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
-                            isSelected
-                              ? 'bg-indigo-600 text-white shadow-xs'
-                              : isEliminated
-                              ? 'bg-slate-200 dark:bg-slate-800 text-slate-400'
-                              : 'bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 group-hover:border-indigo-400'
-                          }`}
-                        >
-                          {isSelected ? <Check className="w-4 h-4 text-white stroke-[3]" /> : letter}
-                        </div>
-
-                        {/* Option Text */}
-                        <span className={`leading-snug flex-1 ${getOptionFontSizeClass()} ${
-                          isSelected 
-                            ? 'font-bold text-indigo-950 dark:text-indigo-200' 
-                            : isEliminated 
-                            ? 'text-slate-400 dark:text-slate-500 line-through' 
-                            : 'text-slate-700 dark:text-slate-300'
-                        }`}>
-                          {opt}
-                        </span>
-
-                        {/* Strikethrough / Elimination Action Icon */}
-                        <button
-                          type="button"
-                          onClick={(e) => handleToggleEliminate(e, optIdx)}
-                          title={isEliminated ? "Restore this option" : "Eliminate this option (Cross out)"}
-                          className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
-                            isEliminated
-                              ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100'
-                              : 'text-slate-300 dark:text-slate-600 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700'
-                          }`}
-                        >
-                          <EyeOff className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Desktop-Only In-Card Navigation Controls */}
-              <div className="hidden lg:flex pt-5 border-t border-slate-100 dark:border-slate-800 items-center justify-between gap-2 mt-5">
-                <button
-                  type="button"
-                  disabled={currentIndex === 0}
-                  onClick={() => handleNavigateQuestion(currentIndex - 1)}
-                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Previous Question</span>
-                </button>
-
-                <div className="flex items-center gap-2">
                   {currentIndex < orderedQuestions.length - 1 ? (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => handleNavigateQuestion(currentIndex + 1)}
-                      className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
                     >
                       <span>Next Question</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
+                      <ChevronRight className="size-4" />
+                    </Button>
                   ) : (
-                    <button
+                    <Button
                       type="button"
+                      variant="success"
                       onClick={() => setShowSubmitModal(true)}
-                      className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
                     >
-                      <Send className="w-4 h-4" />
-                      <span>Review & Submit Exam</span>
-                    </button>
+                      <Send className="size-4" />
+                      <span>Review &amp; Submit Exam</span>
+                    </Button>
                   )}
                 </div>
               </div>
-
-              </div>
-            </div>
+            </Card>
           )}
         </div>
 
-        {/* Desktop Sidebar: Enhanced Question Navigation Palette & Help */}
+        {/* Desktop Sidebar */}
         <div className="hidden lg:block space-y-4">
           <QuestionPalette
             totalQuestions={orderedQuestions.length}
@@ -1495,415 +1563,402 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
             onSelectQuestion={handleNavigateQuestion}
           />
 
-          {/* Quick Keyboard Shortcuts Helper for Desktops */}
-          <div className="bg-slate-100/80 dark:bg-slate-900/80 rounded-2xl p-4 text-xs text-slate-600 dark:text-slate-400 space-y-2 border border-slate-200 dark:border-slate-800 transition-colors">
-            <h5 className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <HelpCircle className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+          <Card className="p-4 space-y-2.5 bg-secondary/40">
+            <h5 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <HelpCircle className="size-3.5 text-muted-foreground" />
               <span>Keyboard Shortcuts</span>
             </h5>
-            <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-              <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border text-[10px]">←</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border text-[10px]">→</kbd> Prev/Next</div>
-              <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border text-[10px]">1-4</kbd> Choose A-D</div>
-              <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border text-[10px]">M</kbd> Flag for review</div>
-              <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border text-[10px]">C</kbd> Clear response</div>
+            <div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-1">
+                <Kbd>←</Kbd>
+                <Kbd>→</Kbd>
+                <span>Navigate</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Kbd>1-4</Kbd>
+                <span>Choose A-D</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Kbd>M</Kbd>
+                <span>Flag review</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Kbd>C</Kbd>
+                <span>Clear choice</span>
+              </div>
             </div>
-          </div>
+          </Card>
         </div>
-
       </main>
 
-      {/* Sticky Bottom Action Bar for Mobile Devices */}
-      <footer className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 p-2 sm:p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-lg transition-colors">
+      {/* Mobile Sticky Bottom Action Bar */}
+      <footer className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-background/90 backdrop-blur-md border-t border-border p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
         <div className="max-w-md mx-auto flex items-center justify-between gap-1.5">
-          
-          {/* Previous Button */}
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={currentIndex === 0}
             onClick={() => handleNavigateQuestion(currentIndex - 1)}
-            className="flex-1 py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center justify-center gap-1 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition-all"
+            className="flex-1"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="size-4" />
             <span>Prev</span>
-          </button>
+          </Button>
 
-          {/* Mark for Review Toggle */}
-          <button
+          <Button
             type="button"
+            variant={currentQuestion && markedForReview.has(currentQuestion.id) ? 'outline' : 'secondary'}
+            size="sm"
             onClick={handleToggleMarkForReview}
-            className={`py-2 px-3 rounded-xl border font-bold text-xs flex items-center justify-center gap-1 transition-all active:scale-95 ${
+            className={
               currentQuestion && markedForReview.has(currentQuestion.id)
-                ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-            }`}
-            title="Flag question for review"
+                ? 'border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                : ''
+            }
           >
-            <Bookmark className={`w-3.5 h-3.5 ${currentQuestion && markedForReview.has(currentQuestion.id) ? 'fill-white' : ''}`} />
+            <Bookmark
+              className={`size-3.5 ${
+                currentQuestion && markedForReview.has(currentQuestion.id) ? 'fill-amber-500 text-amber-500' : ''
+              }`}
+            />
             <span className="hidden xs:inline">Flag</span>
-          </button>
+          </Button>
 
-          {/* Clear Response */}
           {currentQuestion && userAnswers[currentQuestion.id] !== undefined && userAnswers[currentQuestion.id] !== null && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="icon-sm"
               onClick={handleClearResponse}
-              className="py-2 px-2.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition-all"
+              className="text-red-500 border-red-500/25"
               title="Clear choice"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
+              <RotateCcw className="size-3.5" />
+            </Button>
           )}
 
-          {/* Palette Modal Trigger */}
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={() => setShowMobilePalette(true)}
-            className="py-2 px-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition-all"
-            title="Open question navigator sheet"
+            className="font-mono"
           >
-            <Layers className="w-3.5 h-3.5" />
-            <span>{currentIndex + 1}/{orderedQuestions.length}</span>
-          </button>
+            <Layers className="size-3.5" />
+            <span>
+              {currentIndex + 1}/{orderedQuestions.length}
+            </span>
+          </Button>
 
-          {/* Next / Submit Button */}
           {currentIndex < orderedQuestions.length - 1 ? (
-            <button
+            <Button
               type="button"
+              size="sm"
               onClick={() => handleNavigateQuestion(currentIndex + 1)}
-              className="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1 active:scale-95 shadow-xs transition-all"
+              className="flex-1"
             >
               <span>Next</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
+              <ChevronRight className="size-4" />
+            </Button>
           ) : (
-            <button
+            <Button
               type="button"
+              variant="success"
+              size="sm"
               onClick={() => setShowSubmitModal(true)}
-              className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1 active:scale-95 shadow-xs transition-all"
+              className="flex-1"
             >
-              <Send className="w-3.5 h-3.5" />
+              <Send className="size-3.5" />
               <span>Submit</span>
-            </button>
+            </Button>
           )}
-
         </div>
       </footer>
 
-      {/* Mobile Slide-Up / Bottom-Sheet Palette Drawer */}
-      {showMobilePalette && (
-        <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 rounded-t-3xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 shadow-2xl border-t border-slate-200 dark:border-slate-800 space-y-4">
-            
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span>Question Navigator ({answeredCount}/{orderedQuestions.length})</span>
-              </h4>
-              <button
-                type="button"
-                onClick={() => setShowMobilePalette(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      {/* Mobile Bottom Sheet Palette */}
+      <Sheet open={showMobilePalette} onOpenChange={setShowMobilePalette}>
+        <SheetContent side="bottom" className="lg:hidden">
+          <SheetHeader className="pb-2 border-b border-border">
+            <SheetTitle className="text-sm flex items-center gap-2">
+              <Layers className="size-4" />
+              <span>
+                Question Navigator ({answeredCount}/{orderedQuestions.length})
+              </span>
+            </SheetTitle>
+            <SheetDescription>Jump directly to any question or submit your assessment.</SheetDescription>
+          </SheetHeader>
 
-            <QuestionPalette
-              totalQuestions={orderedQuestions.length}
-              currentIndex={currentIndex}
-              userAnswers={userAnswers}
-              markedForReview={markedForReview}
-              questionIds={questionIds}
-              onSelectQuestion={handleNavigateQuestion}
-            />
+          <QuestionPalette
+            totalQuestions={orderedQuestions.length}
+            currentIndex={currentIndex}
+            userAnswers={userAnswers}
+            markedForReview={markedForReview}
+            questionIds={questionIds}
+            onSelectQuestion={handleNavigateQuestion}
+          />
 
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setShowMobilePalette(false)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-              >
-                Close Navigator
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMobilePalette(false);
-                  setShowSubmitModal(true);
-                }}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>Submit Exam</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Rough Work / Scratchpad Drawer Modal */}
-      {showScratchpad && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3.5 my-auto max-h-[90vh] overflow-y-auto transition-colors">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                  <StickyNote className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                    Scratchpad / Rough Work
-                  </h3>
-                  <p className="text-[10px] text-slate-400">Notes are saved automatically for this exam</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowScratchpad(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <textarea
-              rows={8}
-              value={scratchNotes}
-              onChange={(e) => handleScratchNotesChange(e.target.value)}
-              placeholder="Use this area for quick formulas, rough calculation steps, or mental notes..."
-              className="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white text-xs sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-indigo-500 resize-none"
-            />
-
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => handleScratchNotesChange('')}
-                className="text-xs text-rose-600 dark:text-rose-400 hover:underline px-2 py-1 cursor-pointer"
-              >
-                Clear Notes
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowScratchpad(false)}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer shadow-xs"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* In-Exam Instructions Modal */}
-      {showInstructionsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 my-auto max-h-[90vh] overflow-y-auto transition-colors">
-            <div className="flex items-start justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-              <div>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                  {exam.code}
-                </span>
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-1">
-                  Exam Instructions & Rules
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowInstructionsModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 text-center text-xs p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-              <div>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-semibold block">Duration</span>
-                <span className="font-black text-indigo-900 dark:text-indigo-300">{exam.durationMinutes}m</span>
-              </div>
-              <div>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-semibold block">Questions</span>
-                <span className="font-black text-indigo-900 dark:text-indigo-300">{orderedQuestions.length} MCQs</span>
-              </div>
-              <div>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-semibold block">Negative Mark</span>
-                <span className="font-black text-rose-600 dark:text-rose-400">{exam.negativeMarking > 0 ? `-${exam.negativeMarking}` : 'None'}</span>
-              </div>
-            </div>
-
-            <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-              <h4 className="font-bold text-slate-900 dark:text-white">Mobile Test Features:</h4>
-              <ul className="list-disc pl-4 space-y-1 text-[11px] text-slate-600 dark:text-slate-300">
-                <li><strong>Swipe Gestures:</strong> Swipe left or right on the question card to switch questions smoothly.</li>
-                <li><strong>Eliminate Options:</strong> Tap the cross icon on any option to visually strike it out while thinking.</li>
-                <li><strong>Horizontal Strip:</strong> Tap any number pill above the question for instant jumping.</li>
-                <li><strong>Font Zoom:</strong> Tap the "1x" icon in the header to enlarge question text for comfortable reading.</li>
-                <li><strong>Rough Notes:</strong> Tap the sticky note icon to open the scratchpad.</li>
-              </ul>
-            </div>
-
-            <button
+          <div className="flex items-center gap-2 pt-1">
+            <Button
               type="button"
-              onClick={() => setShowInstructionsModal(false)}
-              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+              variant="outline"
+              onClick={() => setShowMobilePalette(false)}
+              className="flex-1"
             >
+              Close
+            </Button>
+            <Button
+              type="button"
+              variant="success"
+              onClick={() => {
+                setShowMobilePalette(false);
+                setShowSubmitModal(true);
+              }}
+              className="flex-1"
+            >
+              <Send className="size-3.5" />
+              <span>Submit Exam</span>
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Rough Work / Scratchpad Dialog */}
+      <Dialog open={showScratchpad} onOpenChange={setShowScratchpad}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader className="pb-2 border-b border-border">
+            <div className="flex items-center gap-2.5">
+              <div className="size-8 rounded-lg bg-secondary border border-border flex items-center justify-center">
+                <StickyNote className="size-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base">Scratchpad / Rough Work</DialogTitle>
+                <DialogDescription className="text-[11px]">
+                  Notes save automatically in this browser for this assessment.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <Textarea
+            rows={8}
+            value={scratchNotes}
+            onChange={(e) => handleScratchNotesChange(e.target.value)}
+            placeholder="Use this area for quick formulas, rough calculation steps, or mental notes..."
+            className="font-mono text-xs sm:text-sm resize-none bg-secondary/50"
+          />
+
+          <DialogFooter className="flex-row items-center justify-between sm:justify-between">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => handleScratchNotesChange('')}
+              className="text-red-600 dark:text-red-400 hover:bg-red-500/10"
+            >
+              Clear Notes
+            </Button>
+            <Button type="button" size="sm" onClick={() => setShowScratchpad(false)}>
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* In-Exam Instructions Dialog */}
+      <Dialog open={showInstructionsModal} onOpenChange={setShowInstructionsModal}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader className="pb-2 border-b border-border">
+            <Badge variant="outline" className="font-mono w-fit rounded-md mb-1">
+              {exam.code}
+            </Badge>
+            <DialogTitle>Exam Instructions &amp; Rules</DialogTitle>
+            <DialogDescription>Review guidelines and mobile shortcuts.</DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-3 gap-2 text-center text-xs p-3 rounded-lg bg-secondary/70 border border-border">
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase font-mono block">Duration</span>
+              <span className="font-bold text-sm">{exam.durationMinutes}m</span>
+            </div>
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase font-mono block">Questions</span>
+              <span className="font-bold text-sm">{orderedQuestions.length} MCQs</span>
+            </div>
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase font-mono block">Negative</span>
+              <span className="font-bold text-sm text-red-600 dark:text-red-400">
+                {exam.negativeMarking > 0 ? `-${exam.negativeMarking}` : 'None'}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-2 text-xs text-muted-foreground">
+            <h4 className="font-semibold text-foreground">Assessment Features:</h4>
+            <ul className="list-disc pl-4 space-y-1 text-[11px]">
+              <li><strong className="text-foreground">Swipe Gestures:</strong> Swipe left or right on the question card to switch questions.</li>
+              <li><strong className="text-foreground">Eliminate Options:</strong> Tap the eye-off icon on any option to cross it out.</li>
+              <li><strong className="text-foreground">Horizontal Strip:</strong> Tap any number pill above to jump immediately.</li>
+              <li><strong className="text-foreground">Font Zoom:</strong> Tap the 1x button in the header to resize text.</li>
+              <li><strong className="text-foreground">Rough Notes:</strong> Open the scratchpad anytime from the header.</li>
+            </ul>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" onClick={() => setShowInstructionsModal(false)} className="w-full">
               Return to Exam Questions
-            </button>
-          </div>
-        </div>
-      )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {/* Confirmation Modal before Submit */}
-      {showSubmitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5 transition-colors">
-            <div className="text-center">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-2.5 sm:mb-3 border border-emerald-200 dark:border-emerald-800 shadow-xs">
-                <Send className="w-6 h-6 sm:w-7 sm:h-7" />
-              </div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Confirm Exam Submission</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Are you ready to submit? You will immediately receive your final scorecard.
-              </p>
+      {/* Submit Confirmation Dialog */}
+      <Dialog open={showSubmitModal} onOpenChange={setShowSubmitModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="text-center sm:text-center items-center">
+            <div className="size-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1">
+              <Send className="size-5" />
             </div>
+            <DialogTitle>Confirm Exam Submission</DialogTitle>
+            <DialogDescription>
+              Are you ready to submit? You will receive your evaluated scorecard immediately.
+            </DialogDescription>
+          </DialogHeader>
 
-            {/* Submission Stats Breakdown */}
-            <div className="grid grid-cols-3 gap-2 text-center p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs">
-              <div>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold block uppercase">Answered</span>
-                <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
-                  {answeredCount}
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold block uppercase">Unanswered</span>
-                <span className="text-base font-black text-slate-600 dark:text-slate-400">
-                  {orderedQuestions.length - answeredCount}
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold block uppercase">Flagged</span>
-                <span className="text-base font-black text-amber-600 dark:text-amber-400">
-                  {markedForReview.size}
-                </span>
-              </div>
+          <div className="grid grid-cols-3 gap-2 text-center p-3 rounded-lg bg-secondary/70 border border-border text-xs">
+            <div>
+              <span className="text-[10px] text-muted-foreground font-mono block uppercase">Answered</span>
+              <span className="text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {answeredCount}
+              </span>
             </div>
-
-            <div className="flex items-center gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowSubmitModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-xs transition-colors cursor-pointer"
-              >
-                Continue Test
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowSubmitModal(false);
-                  handleFinalSubmit();
-                }}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
-              >
-                Yes, Submit
-              </button>
+            <div>
+              <span className="text-[10px] text-muted-foreground font-mono block uppercase">Left</span>
+              <span className="text-base font-bold text-muted-foreground tabular-nums">
+                {orderedQuestions.length - answeredCount}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] text-muted-foreground font-mono block uppercase">Flagged</span>
+              <span className="text-base font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                {markedForReview.size}
+              </span>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Teacher Ended Exam Modal Notice */}
+          <DialogFooter className="flex-row gap-2 sm:justify-stretch">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowSubmitModal(false)}
+              className="flex-1"
+            >
+              Continue Test
+            </Button>
+            <Button
+              type="button"
+              variant="success"
+              onClick={() => {
+                setShowSubmitModal(false);
+                handleFinalSubmit();
+              }}
+              className="flex-1"
+            >
+              Yes, Submit
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Exit Fullscreen Confirmation AlertDialog */}
+      <AlertDialog open={showFullscreenExitConfirm} onOpenChange={setShowFullscreenExitConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Exit Fullscreen Mode?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Fullscreen is required for this proctored exam. Exiting fullscreen will be logged as a security violation strike.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay in Fullscreen</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmExitFullscreen} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Exit Fullscreen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Teacher Ended Exam Notice */}
       {endedByTeacherNotice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 dark:bg-slate-950/90 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl border border-rose-100 dark:border-rose-900/40 transition-colors">
-            <div className="w-16 h-16 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center border border-rose-200 dark:border-rose-900/60">
-              <AlertTriangle className="w-8 h-8 animate-pulse" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in-0 duration-200">
+          <Card className="max-w-md w-full p-6 text-center space-y-4 border-red-500/40">
+            <div className="size-14 rounded-xl bg-red-500/10 border border-red-500/25 text-red-500 mx-auto flex items-center justify-center">
+              <AlertTriangle className="size-7 animate-pulse" />
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-xl font-black text-slate-900 dark:text-white">Exam Ended by Instructor</h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Your instructor has officially ended this exam session from the teacher panel.
-                Your answers recorded up to this moment are being automatically submitted.
+              <h3 className="text-lg font-bold tracking-tight">Exam Ended by Instructor</h3>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Your instructor concluded this exam session from the teacher panel. Recorded responses are being submitted automatically.
               </p>
             </div>
-            <div className="flex items-center justify-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 py-2">
-              <div className="w-4 h-4 border-2 border-indigo-600 dark:border-indigo-400 border-t-transparent rounded-full animate-spin" />
-              <span>Finalizing and submitting your scorecard...</span>
+            <div className="flex items-center justify-center gap-2 text-xs font-medium text-muted-foreground py-1">
+              <RefreshCw className="size-3.5 animate-spin" />
+              <span>Finalizing scorecard...</span>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
-      {/* High-Tech Assessment Submission & DB Sync Loading Overlay */}
+      {/* Submission & Cloud Sync Progress Overlay */}
       {isSubmitting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center space-y-5 sm:space-y-6 shadow-2xl border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-colors">
-            
-            {/* Top Glowing Animated Gradient Bar */}
-            <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 animate-pulse" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in-0 duration-200">
+          <Card className="max-w-md w-full p-6 sm:p-8 text-center space-y-5 relative overflow-hidden">
+            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#0070f3] via-emerald-500 to-foreground animate-pulse" />
 
-            {/* Central Animated Orb with DB & Cloud Icons */}
-            <div className="relative w-24 h-24 mx-auto flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full bg-indigo-500/10 animate-ping opacity-75" />
-              <div className="absolute inset-1 rounded-full border-2 border-indigo-500/20 border-t-indigo-600 border-r-purple-600 animate-spin" />
-              <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30">
+            <div className="relative size-20 mx-auto flex items-center justify-center">
+              <div className="absolute inset-0 rounded-full border-2 border-border border-t-foreground animate-spin" />
+              <div className="size-14 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg">
                 {submitStage === 1 ? (
-                  <Database className="w-8 h-8 animate-pulse text-indigo-100" />
+                  <Database className="size-6 animate-pulse" />
                 ) : submitStage === 2 ? (
-                  <RefreshCw className="w-8 h-8 animate-spin text-indigo-100" />
+                  <RefreshCw className="size-6 animate-spin" />
                 ) : (
-                  <Sparkles className="w-8 h-8 animate-bounce text-emerald-200" />
+                  <Sparkles className="size-6 animate-bounce text-emerald-400" />
                 )}
               </div>
             </div>
 
-            {/* Status Titles */}
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
-                <Database className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                <span>Cloud Database Sync Active</span>
-              </div>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                Submitting Assessment
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 min-h-[38px] flex items-center justify-center font-medium transition-all px-2">
+              <Badge variant="secondary" className="font-mono gap-1.5">
+                <Database className="size-3" />
+                <span>Cloud Database Sync</span>
+              </Badge>
+              <h3 className="text-xl font-bold tracking-tight">Submitting Assessment</h3>
+              <p className="text-xs sm:text-sm text-muted-foreground min-h-[36px] flex items-center justify-center px-2">
                 {submitStatusText}
               </p>
             </div>
 
-            {/* Stepper Progress Bar */}
-            <div className="space-y-2">
-              <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-700">
-                <div 
-                  className="bg-gradient-to-r from-indigo-600 via-purple-600 to-emerald-500 h-full rounded-full transition-all duration-700 ease-out"
-                  style={{ width: `${submitStage === 1 ? '38%' : submitStage === 2 ? '74%' : '100%'}` }}
-                />
-              </div>
-
-              {/* 3 Step Pill Indicators */}
-              <div className="grid grid-cols-3 gap-1 pt-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                <div className={`flex items-center justify-center gap-1 ${submitStage >= 1 ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${submitStage >= 1 ? 'bg-indigo-600 dark:bg-indigo-400 animate-pulse' : 'bg-slate-300 dark:bg-slate-600'}`} />
-                  <span>1. Packaging</span>
-                </div>
-                <div className={`flex items-center justify-center gap-1 ${submitStage >= 2 ? 'text-purple-600 dark:text-purple-400 font-bold' : ''}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${submitStage >= 2 ? 'bg-purple-600 dark:bg-purple-400 animate-pulse' : 'bg-slate-300 dark:bg-slate-600'}`} />
-                  <span>2. DB Sync</span>
-                </div>
-                <div className={`flex items-center justify-center gap-1 ${submitStage >= 3 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : ''}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${submitStage >= 3 ? 'bg-emerald-600 dark:bg-emerald-400 animate-pulse' : 'bg-slate-300 dark:bg-slate-600'}`} />
-                  <span>3. Scorecard</span>
-                </div>
+            <div className="space-y-2.5">
+              <Progress
+                value={submitStage === 1 ? 38 : submitStage === 2 ? 74 : 100}
+                className="h-2"
+                indicatorClassName="bg-emerald-500"
+              />
+              <div className="grid grid-cols-3 gap-1 text-[10px] font-mono text-muted-foreground">
+                <span className={submitStage >= 1 ? 'text-foreground font-semibold' : ''}>1. Packaging</span>
+                <span className={submitStage >= 2 ? 'text-foreground font-semibold' : ''}>2. DB Sync</span>
+                <span className={submitStage >= 3 ? 'text-emerald-500 font-semibold' : ''}>3. Scorecard</span>
               </div>
             </div>
 
-            {/* Reassurance Footer */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Verified and securely synced with Firebase Firestore</span>
-            </div>
+            <Separator />
 
-          </div>
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+              <ShieldCheck className="size-3.5 text-emerald-500" />
+              <span>Verified and synced with Firebase Firestore</span>
+            </div>
+          </Card>
         </div>
       )}
 
@@ -1918,102 +1973,91 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
         />
       )}
 
-      {/* AI Proctoring Auto-Termination Modal */}
+      {/* AI Proctoring Auto-Termination Overlay */}
       {isProctored && isTerminatedByProctor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-7 text-center space-y-4 shadow-2xl border-2 border-red-500 transition-colors relative overflow-hidden">
-            <div className="absolute top-0 inset-x-0 h-1.5 bg-red-600 animate-pulse" />
-            <div className="w-16 h-16 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 mx-auto flex items-center justify-center border border-red-200 dark:border-red-900/60 shadow-lg shadow-red-500/20">
-              <ShieldAlert className="w-9 h-9 animate-bounce" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in-0 zoom-in-95 duration-200">
+          <Card className="max-w-md w-full p-6 sm:p-7 text-center space-y-4 border-red-500/60 relative overflow-hidden">
+            <div className="absolute top-0 inset-x-0 h-1 bg-red-600 animate-pulse" />
+            <div className="size-14 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 mx-auto flex items-center justify-center">
+              <ShieldAlert className="size-8 animate-bounce" />
             </div>
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/70 text-red-700 dark:text-red-300 text-xs font-black uppercase tracking-wider border border-red-200 dark:border-red-800">
+              <Badge variant="destructive" className="uppercase tracking-wider">
                 Disqualified by AI Proctor
-              </div>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                Exam Terminated
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                You have reached the maximum allowed proctoring violations ({violations.length}/{maxViolationsAllowed}).
+              </Badge>
+              <h3 className="text-xl font-bold tracking-tight">Exam Terminated</h3>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Maximum allowed proctoring violations reached ({violations.length}/{maxViolationsAllowed}).
               </p>
-              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-left text-xs text-red-800 dark:text-red-300">
-                <span className="font-bold block mb-0.5">Final Violation Trigger:</span>
-                <span className="italic">{terminationReason || 'Face / Gaze Proctoring Anomaly'}</span>
+              <div className="p-3 rounded-lg bg-red-500/5 border border-red-500/20 text-left text-xs text-red-600 dark:text-red-300">
+                <span className="font-semibold block mb-0.5">Final Violation Trigger:</span>
+                <span className="italic">{terminationReason || 'Proctoring Anomaly'}</span>
               </div>
             </div>
 
-            <div className="pt-2">
-              <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-center gap-2 font-mono font-bold">
-                <div className="w-4 h-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
-                <span>Submitting test session in {terminationCountdown}s...</span>
-              </div>
+            <div className="p-3 rounded-lg bg-secondary border border-border text-xs flex items-center justify-center gap-2 font-mono font-semibold">
+              <RefreshCw className="size-3.5 animate-spin text-red-500" />
+              <span>Submitting test session in {terminationCountdown}s...</span>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {/* Anti-Capture Security Privacy Shield Overlay */}
       {isProctored && isPrivacyShieldActive && !isTerminatedByProctor && !isSubmitting && (
-        <div className="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-6 text-center select-none animate-fadeIn">
-          <div className="w-16 h-16 rounded-2xl bg-red-950/80 border-2 border-red-500 text-red-400 flex items-center justify-center mb-4 shadow-xl shadow-red-500/20">
-            <ShieldAlert className="w-8 h-8 animate-bounce" />
+        <div className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center p-6 text-center select-none animate-in fade-in-0 duration-200">
+          <div className="size-16 rounded-xl bg-red-500/10 border border-red-500/40 text-red-500 flex items-center justify-center mb-4">
+            <ShieldAlert className="size-8 animate-bounce" />
           </div>
-          <span className="px-3 py-1 rounded-full bg-red-500/20 text-red-300 font-bold text-xs uppercase tracking-wider border border-red-500/40 mb-3">
-            Anti-Capture Privacy Protection
-          </span>
-          <h2 className="text-xl sm:text-2xl font-black text-white max-w-lg mb-2">
+          <Badge variant="destructive" className="mb-3 uppercase tracking-wider">
+            Anti-Capture Privacy Shield
+          </Badge>
+          <h2 className="text-xl sm:text-2xl font-bold text-white max-w-lg mb-2 tracking-tight">
             Security Privacy Shield Active
           </h2>
-          <p className="text-xs sm:text-sm text-red-200/90 max-w-md mb-2 leading-relaxed">
-            {privacyShieldReason || 'Screenshots, screen recording tools, and window defocusing are strictly blocked.'}
+          <p className="text-xs sm:text-sm text-zinc-300 max-w-md mb-2 leading-relaxed">
+            {privacyShieldReason || 'Screenshots, screen recording tools, split-screen, and window defocusing are strictly blocked.'}
           </p>
-          <p className="text-[11px] text-slate-400 max-w-sm mb-6">
-            This event has been logged in your proctoring audit log. Click below to resume your assessment.
+          <p className="text-[11px] text-zinc-500 max-w-sm mb-6">
+            This event has been recorded in your proctoring audit log.
           </p>
-          <button
+          <Button
             type="button"
+            variant="destructive"
             onClick={() => setIsPrivacyShieldActive(false)}
-            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-xs shadow-lg shadow-red-600/30 transition-all cursor-pointer active:scale-95"
           >
             Resume Exam Session
-          </button>
+          </Button>
         </div>
       )}
 
-      {/* Fullscreen Required Recovery Modal (Desktop/Laptop devices only) */}
-      {!isMobile && !isFullscreen && !submittedRef.current && !isTerminatedByProctor && !isSubmitting && !isPrivacyShieldActive && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn select-none">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center space-y-4 shadow-2xl border-2 border-indigo-500/80 transition-colors relative overflow-hidden">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 mx-auto flex items-center justify-center border border-indigo-200 dark:border-indigo-800 shadow-lg shadow-indigo-500/20">
-              <Maximize className="w-8 h-8 animate-pulse" />
+      {/* Fullscreen Required Recovery Modal (Desktop/Laptop only) */}
+      {!isMobile && !isFullscreen && !isSubmitted && !isTerminatedByProctor && !isSubmitting && !isPrivacyShieldActive && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in-0 zoom-in-95 duration-200 select-none">
+          <Card className="max-w-md w-full p-6 sm:p-8 text-center space-y-4">
+            <div className="size-14 rounded-xl bg-secondary border border-border text-foreground mx-auto flex items-center justify-center">
+              <Maximize className="size-7 animate-pulse" />
             </div>
 
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold uppercase tracking-wider border border-indigo-200 dark:border-indigo-800">
-                Fullscreen Examination Mode
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                Fullscreen Mode Required
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <Badge variant="secondary" className="uppercase tracking-wider font-mono">
+                Fullscreen Mode
+              </Badge>
+              <h3 className="text-xl font-bold tracking-tight">Fullscreen Mode Required</h3>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                 {isProctored
-                  ? 'This proctored assessment requires full screen mode at all times to maintain test integrity. Exiting fullscreen has been recorded.'
-                  : 'This assessment runs in distraction-free full screen mode. Please click below to return to full screen.'}
+                  ? 'This proctored assessment requires fullscreen mode at all times. Exiting fullscreen has been recorded.'
+                  : 'This assessment runs in distraction-free fullscreen mode. Click below to restore fullscreen.'}
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleRequestFullscreen}
-              className="w-full flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-600/30 transition-all cursor-pointer active:scale-95"
-            >
-              <Maximize className="w-4 h-4" />
+            <Button type="button" size="lg" onClick={handleRequestFullscreen} className="w-full">
+              <Maximize className="size-4" />
               <span>Enter Fullscreen Mode</span>
-            </button>
-          </div>
+            </Button>
+          </Card>
         </div>
       )}
-
     </div>
   );
 };

@@ -1,38 +1,78 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Users, 
-  Activity, 
-  Clock, 
-  ShieldAlert, 
-  Search, 
-  Filter, 
-  AlertTriangle, 
-  UserX, 
-  CheckCircle2, 
-  RefreshCw, 
-  Radio, 
-  Timer, 
-  Check, 
+import {
+  Users,
+  Activity,
+  Clock,
+  ShieldAlert,
+  Search,
+  Filter,
+  AlertTriangle,
+  UserX,
+  CheckCircle2,
+  RefreshCw,
+  Radio,
+  Timer,
+  Check,
   Eye,
-  X
+  X,
+  BookOpen,
+  ExternalLink,
 } from 'lucide-react';
 import { useExamStore } from '../../store/useExamStore';
 import { LiveCandidateSession } from '../../types/exam';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export const LiveAttendanceMonitor: React.FC = () => {
-  const { liveSessions, exams, terminateLiveCandidateByTeacher, cleanUpLiveSession, syncLiveSessions } = useExamStore();
+  const {
+    liveSessions,
+    exams,
+    terminateLiveCandidateByTeacher,
+    cleanUpLiveSession,
+    syncLiveSessions,
+  } = useExamStore();
 
   const [selectedExamId, setSelectedExamId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'ONLINE' | 'IDLE' | 'FLAGGED'>('all');
   const [candidateToTerminate, setCandidateToTerminate] = useState<LiveCandidateSession | null>(null);
-  const [selectedCandidateDetail, setSelectedCandidateDetail] = useState<LiveCandidateSession | null>(null);
+  const [selectedCandidateDetail, setSelectedCandidateDetail] = useState<LiveCandidateSession | null>(
+    null
+  );
   const [isTerminating, setIsTerminating] = useState<boolean>(false);
   const [terminatedToast, setTerminatedToast] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [now, setNow] = useState<number>(() => Date.now());
 
-  // Automatic synchronization from local storage and Cloud Firestore every 3 seconds
   useEffect(() => {
     syncLiveSessions();
     const timer = setInterval(() => {
@@ -66,7 +106,7 @@ export const LiveAttendanceMonitor: React.FC = () => {
       }
 
       const ageSeconds = lastPingMs > 0 ? Math.max(0, Math.floor((now - lastPingMs) / 1000)) : 999;
-      
+
       let computedStatus: 'ONLINE' | 'IDLE' | 'DISCONNECTED' = session.status || 'ONLINE';
       if (session.isTerminatedByTeacher) {
         computedStatus = 'DISCONNECTED';
@@ -86,31 +126,27 @@ export const LiveAttendanceMonitor: React.FC = () => {
     });
   }, [liveSessions, now]);
 
-  // Filtered candidate sessions
   const filteredSessions = useMemo(() => {
     return enhancedSessions.filter((s) => {
-      // Exam filter
       if (selectedExamId !== 'all' && s.examId !== selectedExamId) {
         return false;
       }
-      // Status filter
       if (statusFilter === 'ONLINE' && s.computedStatus !== 'ONLINE') return false;
       if (statusFilter === 'IDLE' && s.computedStatus !== 'IDLE') return false;
       if (statusFilter === 'FLAGGED' && s.violationsCount === 0) return false;
 
-      // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const nameMatch = s.studentName.toLowerCase().includes(q);
         const rollMatch = s.studentRollNumber?.toLowerCase().includes(q);
-        const examMatch = s.examTitle.toLowerCase().includes(q) || s.examCode.toLowerCase().includes(q);
+        const examMatch =
+          s.examTitle.toLowerCase().includes(q) || s.examCode.toLowerCase().includes(q);
         return nameMatch || rollMatch || examMatch;
       }
       return true;
     });
   }, [enhancedSessions, selectedExamId, statusFilter, searchQuery]);
 
-  // Statistics
   const totalCount = enhancedSessions.length;
   const activeCount = enhancedSessions.filter((s) => s.computedStatus === 'ONLINE').length;
   const idleCount = enhancedSessions.filter((s) => s.computedStatus === 'IDLE').length;
@@ -141,490 +177,459 @@ export const LiveAttendanceMonitor: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Toast Notification */}
+    <div className="space-y-5">
       {terminatedToast && (
-        <div className="flex items-center gap-2 p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 rounded-xl shadow-md animate-in fade-in duration-200">
-          <CheckCircle2 className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
-          <span className="text-sm font-medium">{terminatedToast}</span>
-        </div>
+        <Alert variant="destructive" className="animate-in fade-in-0 duration-200">
+          <CheckCircle2 className="size-4" />
+          <AlertDescription>{terminatedToast}</AlertDescription>
+        </Alert>
       )}
 
-      {/* Top Banner / Live Header */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-              </span>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                Live Attending Candidates
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
-                Live Broadcast
-              </span>
+      {/* Telemetry Header & Interactive Counters */}
+      <Card>
+        <CardContent className="p-5 space-y-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="relative flex size-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full size-2.5 bg-emerald-500" />
+                </span>
+                <h2 className="text-lg sm:text-xl font-semibold tracking-tight">
+                  Live Attending Candidates
+                </h2>
+                <Badge variant="success" className="font-mono text-[10px] rounded-md">
+                  Live Stream
+                </Badge>
+              </div>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                Real-time stream of active examinees. Heartbeats pulse every 5 seconds.
+              </p>
             </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Stream of candidates currently taking examinations in real time. Heartbeats pulse every 5 seconds.
-            </p>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleManualRefresh}
+                disabled={isRefreshing}
+              >
+                <RefreshCw className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
+              </Button>
+              <Badge variant="secondary" className="h-8 px-3 rounded-md gap-1.5 font-mono text-[11px]">
+                <Radio className="size-3.5 text-emerald-500 animate-pulse" />
+                <span>Sync Active</span>
+              </Badge>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <button
               type="button"
-              onClick={handleManualRefresh}
-              disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-xs font-semibold text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition-all cursor-pointer"
-              title="Refresh live candidate feed from Firestore and Local storage"
+              onClick={() => setStatusFilter('all')}
+              className={`p-3.5 rounded-lg border text-left transition-all cursor-pointer ${
+                statusFilter === 'all'
+                  ? 'border-foreground bg-secondary ring-1 ring-foreground/20'
+                  : 'border-border bg-card hover:bg-secondary/50'
+              }`}
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span className="text-xs font-medium">Total Live</span>
+                <Users className="size-4" />
+              </div>
+              <div className="text-2xl font-bold font-mono mt-1">{totalCount}</div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">All active sessions</div>
             </button>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-              <Radio className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
-              <span>Real-Time Sync Active</span>
-            </div>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter('ONLINE')}
+              className={`p-3.5 rounded-lg border text-left transition-all cursor-pointer ${
+                statusFilter === 'ONLINE'
+                  ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/30'
+                  : 'border-border bg-card hover:bg-secondary/50'
+              }`}
+            >
+              <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
+                <span className="text-xs font-medium">Actively Writing</span>
+                <Activity className="size-4" />
+              </div>
+              <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+                {activeCount}
+              </div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">Online &amp; focused</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter('IDLE')}
+              className={`p-3.5 rounded-lg border text-left transition-all cursor-pointer ${
+                statusFilter === 'IDLE'
+                  ? 'border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/30'
+                  : 'border-border bg-card hover:bg-secondary/50'
+              }`}
+            >
+              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400">
+                <span className="text-xs font-medium">Idle / Away</span>
+                <Clock className="size-4" />
+              </div>
+              <div className="text-2xl font-bold font-mono text-amber-600 dark:text-amber-400 mt-1">
+                {idleCount}
+              </div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">Tab hidden or slow ping</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter('FLAGGED')}
+              className={`p-3.5 rounded-lg border text-left transition-all cursor-pointer ${
+                statusFilter === 'FLAGGED'
+                  ? 'border-red-500 bg-red-500/10 ring-1 ring-red-500/30'
+                  : 'border-border bg-card hover:bg-secondary/50'
+              }`}
+            >
+              <div className="flex items-center justify-between text-red-600 dark:text-red-400">
+                <span className="text-xs font-medium">Infractions</span>
+                <ShieldAlert className="size-4" />
+              </div>
+              <div className="text-2xl font-bold font-mono text-red-600 dark:text-red-400 mt-1">
+                {flaggedCount}
+              </div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">Proctor strikes &gt; 0</div>
+            </button>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* Live Counters */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
-          <button
-            onClick={() => setStatusFilter('all')}
-            className={`p-3.5 rounded-xl border text-left transition-all ${
-              statusFilter === 'all'
-                ? 'bg-indigo-50 border-indigo-300 dark:bg-indigo-950/40 dark:border-indigo-700 ring-2 ring-indigo-500/20'
-                : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Live</span>
-              <Users className="w-4 h-4 text-indigo-500" />
-            </div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{totalCount}</div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">All active sessions</div>
-          </button>
-
-          <button
-            onClick={() => setStatusFilter('ONLINE')}
-            className={`p-3.5 rounded-xl border text-left transition-all ${
-              statusFilter === 'ONLINE'
-                ? 'bg-emerald-50 border-emerald-300 dark:bg-emerald-950/40 dark:border-emerald-700 ring-2 ring-emerald-500/20'
-                : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Actively Writing</span>
-              <Activity className="w-4 h-4 text-emerald-500" />
-            </div>
-            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">{activeCount}</div>
-            <div className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">Online & focused</div>
-          </button>
-
-          <button
-            onClick={() => setStatusFilter('IDLE')}
-            className={`p-3.5 rounded-xl border text-left transition-all ${
-              statusFilter === 'IDLE'
-                ? 'bg-amber-50 border-amber-300 dark:bg-amber-950/40 dark:border-amber-700 ring-2 ring-amber-500/20'
-                : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Idle / Away</span>
-              <Clock className="w-4 h-4 text-amber-500" />
-            </div>
-            <div className="text-2xl font-bold text-amber-700 dark:text-amber-400 mt-1">{idleCount}</div>
-            <div className="text-[11px] text-amber-600/80 dark:text-amber-400/80 mt-0.5">Tab hidden or slow ping</div>
-          </button>
-
-          <button
-            onClick={() => setStatusFilter('FLAGGED')}
-            className={`p-3.5 rounded-xl border text-left transition-all ${
-              statusFilter === 'FLAGGED'
-                ? 'bg-rose-50 border-rose-300 dark:bg-rose-950/40 dark:border-rose-700 ring-2 ring-rose-500/20'
-                : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-rose-700 dark:text-rose-400">Infractions</span>
-              <ShieldAlert className="w-4 h-4 text-rose-500" />
-            </div>
-            <div className="text-2xl font-bold text-rose-700 dark:text-rose-400 mt-1">{flaggedCount}</div>
-            <div className="text-[11px] text-rose-600/80 dark:text-rose-400/80 mt-0.5">AI Proctor strikes &gt; 0</div>
-          </button>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
+      {/* Filter & Search */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1">
-          {/* Search Input */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
           <div className="relative flex-1 min-w-[220px]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
               type="text"
               placeholder="Search candidate name or roll number..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white"
+              className="pl-9 text-xs sm:text-sm"
             />
           </div>
 
-          {/* Exam Filter Dropdown */}
-          <div className="flex items-center gap-1.5">
-            <Filter className="w-4 h-4 text-slate-400" />
-            <select
-              value={selectedExamId}
-              onChange={(e) => setSelectedExamId(e.target.value)}
-              className="py-2 px-3 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white"
-            >
-              <option value="all">All Active Exams</option>
-              {exams.map((exam) => (
-                <option key={exam.id} value={exam.id}>
-                  {exam.title} ({exam.code})
-                </option>
-              ))}
-            </select>
+          <div className="flex items-center gap-2 sm:w-64">
+            <Filter className="size-4 text-muted-foreground shrink-0" />
+            <Select value={selectedExamId} onValueChange={setSelectedExamId}>
+              <SelectTrigger className="text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Active Exams</SelectItem>
+                {exams.map((exam) => (
+                  <SelectItem key={exam.id} value={exam.id}>
+                    {exam.title} ({exam.code})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        {/* Clear Filters Reset */}
         {(searchQuery || selectedExamId !== 'all' || statusFilter !== 'all') && (
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
             onClick={() => {
               setSearchQuery('');
               setSelectedExamId('all');
               setStatusFilter('all');
             }}
-            className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium self-end sm:self-center"
+            className="self-end sm:self-center"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Reset Filters
-          </button>
+            <RefreshCw className="size-3.5" />
+            <span>Reset Filters</span>
+          </Button>
         )}
       </div>
 
-      {/* Candidates Live Grid */}
+      {/* Live Candidates Grid */}
       {filteredSessions.length === 0 ? (
-        <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-            <Radio className="w-8 h-8 opacity-60" />
+        <Card className="text-center py-14 px-4">
+          <div className="size-12 mx-auto mb-3 rounded-xl bg-secondary border border-border flex items-center justify-center text-muted-foreground">
+            <Radio className="size-6" />
           </div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-            {totalCount === 0 ? 'No Candidates Currently Attending' : 'No Candidates Match Your Filters'}
+          <h3 className="text-base font-semibold">
+            {totalCount === 0 ? 'No Candidates Currently Attending' : 'No Candidates Match Filters'}
           </h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1.5">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto mt-1.5">
             {totalCount === 0
-              ? 'When students join an exam and begin answering questions, their real-time telemetry, focus status, and answering progress will stream here automatically.'
-              : 'Try clearing your search query or selecting a different exam to view active participants.'}
+              ? 'When students join an exam, their real-time telemetry, focus state, and answering progress stream here automatically.'
+              : 'Clear your search query or select a different exam filter.'}
           </p>
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={handleManualRefresh}
-              disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <Button type="button" size="sm" onClick={handleManualRefresh} disabled={isRefreshing}>
+              <RefreshCw className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               <span>Refresh Status</span>
-            </button>
+            </Button>
             {exams.length > 0 && (
-              <a
-                href={`?exam=${exams[0]?.code}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl transition-colors"
-              >
-                <span>Launch Test Candidate ({exams[0]?.code}) ↗</span>
-              </a>
+              <Button type="button" variant="outline" size="sm" asChild>
+                <a href={`?exam=${exams[0]?.code}`} target="_blank" rel="noreferrer">
+                  <span>Launch Test Candidate ({exams[0]?.code})</span>
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </Button>
             )}
           </div>
-        </div>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredSessions.map((candidate) => {
-            const answeredPercent = candidate.totalQuestions > 0 
-              ? Math.round((candidate.answeredCount / candidate.totalQuestions) * 100) 
-              : 0;
-
+            const answeredPercent =
+              candidate.totalQuestions > 0
+                ? Math.round((candidate.answeredCount / candidate.totalQuestions) * 100)
+                : 0;
             const isOnline = candidate.computedStatus === 'ONLINE';
             const isIdle = candidate.computedStatus === 'IDLE';
 
             return (
-              <div
-                key={candidate.sessionId}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
-              >
-                <div>
-                  {/* Card Header: Candidate Info & Status Pill */}
+              <Card key={candidate.sessionId} className="flex flex-col justify-between hover:border-foreground/25 transition-all">
+                <CardHeader className="p-5 pb-3 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-base font-bold text-slate-900 dark:text-white truncate">
-                          {candidate.studentName}
-                        </h4>
-                      </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      <h4 className="text-base font-semibold truncate">{candidate.studentName}</h4>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5 font-mono">
                         {candidate.studentRollNumber ? `Roll: ${candidate.studentRollNumber} • ` : ''}
-                        <span className="font-medium text-slate-700 dark:text-slate-300">{candidate.examCode}</span>
+                        <span className="text-foreground font-medium">{candidate.examCode}</span>
                       </p>
                     </div>
 
-                    {/* Status Badge */}
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${
-                        isOnline
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                          : isIdle
-                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
-                      }`}
+                    <Badge
+                      variant={isOnline ? 'success' : isIdle ? 'warning' : 'secondary'}
+                      className="shrink-0"
                     >
                       <span
-                        className={`w-2 h-2 rounded-full ${
+                        className={`size-1.5 rounded-full ${
                           isOnline
                             ? 'bg-emerald-500 animate-pulse'
                             : isIdle
                             ? 'bg-amber-500'
-                            : 'bg-slate-400'
+                            : 'bg-muted-foreground'
                         }`}
                       />
-                      {isOnline ? 'Online' : isIdle ? 'Idle / Tab Hidden' : 'Disconnected'}
-                    </span>
+                      <span>{isOnline ? 'Online' : isIdle ? 'Idle' : 'Offline'}</span>
+                    </Badge>
                   </div>
 
-                  {/* Exam Title */}
-                  <div className="mt-3 text-xs text-slate-600 dark:text-slate-300 font-medium truncate bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
-                    📖 {candidate.examTitle}
+                  <div className="text-xs text-muted-foreground font-medium truncate bg-secondary/60 px-2.5 py-1.5 rounded-md border border-border flex items-center gap-1.5">
+                    <BookOpen className="size-3.5 shrink-0" />
+                    <span className="truncate">{candidate.examTitle}</span>
                   </div>
+                </CardHeader>
 
-                  {/* Progress Bar & Answering Metrics */}
-                  <div className="mt-4 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                      <span>Questions Answered</span>
-                      <span className="font-semibold text-slate-900 dark:text-white">
+                <CardContent className="px-5 pb-4 space-y-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>Answered</span>
+                      <span className="font-mono font-semibold text-foreground">
                         {candidate.answeredCount} / {candidate.totalQuestions} ({answeredPercent}%)
                       </span>
                     </div>
-
-                    <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-indigo-600 rounded-full transition-all duration-300"
-                        style={{ width: `${answeredPercent}%` }}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1">
-                      <span>On Question #{candidate.currentIndex + 1}</span>
-                      <span>{candidate.markedForReviewCount} for review</span>
+                    <Progress value={answeredPercent} className="h-1.5" />
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono pt-0.5">
+                      <span>Q#{candidate.currentIndex + 1}</span>
+                      <span>{candidate.markedForReviewCount} flagged</span>
                     </div>
                   </div>
 
-                  {/* Real-time stats row: Time Left & Heartbeat */}
-                  <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-                      <Timer className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">
-                        {formatSeconds(candidate.timeRemainingSeconds)}
-                      </span>
-                      <span className="text-[10px] text-slate-400">left</span>
+                  <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-border text-xs">
+                    <div className="flex items-center gap-1.5 font-mono">
+                      <Timer className="size-3.5 text-muted-foreground shrink-0" />
+                      <span className="font-semibold">{formatSeconds(candidate.timeRemainingSeconds)}</span>
                     </div>
-
-                    <div className="text-right text-[11px] text-slate-500 dark:text-slate-400">
-                      Ping: {candidate.pingAgeSeconds < 6 ? 'Just now' : `${candidate.pingAgeSeconds}s ago`}
+                    <div className="text-right text-[11px] text-muted-foreground font-mono">
+                      Ping: {candidate.pingAgeSeconds < 6 ? 'Now' : `${candidate.pingAgeSeconds}s`}
                     </div>
                   </div>
 
-                  {/* Proctoring Flag / Strike Warning */}
                   {candidate.violationsCount > 0 ? (
-                    <div className="mt-3 p-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-lg flex items-center justify-between text-xs text-rose-700 dark:text-rose-300">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                        <span className="font-semibold">{candidate.violationsCount} Violation{candidate.violationsCount > 1 ? 's' : ''}</span>
-                        {candidate.lastViolationMessage && (
-                          <span className="truncate opacity-80 text-[11px]">({candidate.lastViolationMessage})</span>
-                        )}
-                      </div>
-                    </div>
+                    <Alert variant="destructive" className="p-2.5">
+                      <AlertTriangle className="size-3.5" />
+                      <AlertDescription className="text-[11px] truncate">
+                        <strong>
+                          {candidate.violationsCount} Violation{candidate.violationsCount > 1 ? 's' : ''}
+                        </strong>
+                        {candidate.lastViolationMessage ? ` • ${candidate.lastViolationMessage}` : ''}
+                      </AlertDescription>
+                    </Alert>
                   ) : (
-                    <div className="mt-3 flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 px-2.5 py-1 rounded-lg">
-                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 rounded-md">
+                      <Check className="size-3.5" />
                       <span>Zero infractions recorded</span>
                     </div>
                   )}
-                </div>
+                </CardContent>
 
-                {/* Card Action Footer */}
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
-                  <button
+                <CardFooter className="p-3 bg-secondary/40 border-t border-border flex items-center justify-between gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
                     onClick={() => setSelectedCandidateDetail(candidate)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                   >
-                    <Eye className="w-3.5 h-3.5 text-slate-500" />
-                    Details
-                  </button>
+                    <Eye className="size-3.5" />
+                    <span>Details</span>
+                  </Button>
 
                   <div className="flex items-center gap-1.5">
                     {candidate.computedStatus === 'DISCONNECTED' && (
-                      <button
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() => handlePruneSession(candidate.sessionId)}
-                        title="Dismiss inactive/stale session"
-                        className="p-1.5 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                        title="Dismiss inactive session"
                       >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                        <X className="size-3.5" />
+                      </Button>
                     )}
 
-                    <button
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
                       onClick={() => setCandidateToTerminate(candidate)}
                       disabled={candidate.isTerminatedByTeacher}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/40 rounded-lg border border-rose-200 dark:border-rose-900 transition-colors disabled:opacity-50"
+                      className="text-red-600 dark:text-red-400 border-red-500/30 hover:bg-red-500/10"
                     >
-                      <UserX className="w-3.5 h-3.5" />
-                      {candidate.isTerminatedByTeacher ? 'Terminated' : 'Disqualify'}
-                    </button>
+                      <UserX className="size-3.5" />
+                      <span>{candidate.isTerminatedByTeacher ? 'Terminated' : 'Disqualify'}</span>
+                    </Button>
                   </div>
-                </div>
-              </div>
+                </CardFooter>
+              </Card>
             );
           })}
         </div>
       )}
 
-      {/* Confirmation Modal: Terminate / Disqualify Candidate */}
-      {candidateToTerminate && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="w-12 h-12 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-4">
-              <ShieldAlert className="w-6 h-6" />
-            </div>
+      {/* Disqualify AlertDialog */}
+      <AlertDialog
+        open={Boolean(candidateToTerminate)}
+        onOpenChange={(o) => !o && setCandidateToTerminate(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disqualify and Terminate Candidate?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {candidateToTerminate && (
+                <>
+                  Terminating <strong className="text-foreground">{candidateToTerminate.studentName}</strong> will immediately freeze and submit their active exam with a disqualification strike.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isTerminating}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isTerminating}
+              onClick={handleConfirmTerminate}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isTerminating ? 'Terminating...' : 'Confirm Disqualification'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              Disqualify and Terminate Candidate?
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">
-              Are you sure you want to terminate the active exam session for{' '}
-              <strong className="text-slate-900 dark:text-white">{candidateToTerminate.studentName}</strong>?
-            </p>
-            <p className="text-xs text-rose-600 dark:text-rose-400 mt-2 bg-rose-50 dark:bg-rose-950/40 p-2.5 rounded-lg border border-rose-200 dark:border-rose-900">
-              ⚠️ The candidate&apos;s exam will immediately freeze and be submitted with a disqualification strike.
-            </p>
+      {/* Candidate Telemetry Detail Dialog */}
+      <Dialog
+        open={Boolean(selectedCandidateDetail)}
+        onOpenChange={(o) => !o && setSelectedCandidateDetail(null)}
+      >
+        <DialogContent className="sm:max-w-lg">
+          {selectedCandidateDetail && (
+            <>
+              <DialogHeader className="pb-2 border-b border-border">
+                <DialogTitle>Live Telemetry Details</DialogTitle>
+                <DialogDescription className="font-mono text-xs truncate">
+                  Session: {selectedCandidateDetail.sessionId}
+                </DialogDescription>
+              </DialogHeader>
 
-            <div className="flex items-center justify-end gap-3 mt-6">
-              <button
-                onClick={() => setCandidateToTerminate(null)}
-                disabled={isTerminating}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmTerminate}
-                disabled={isTerminating}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition-colors disabled:opacity-50"
-              >
-                {isTerminating ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    Terminating...
-                  </>
-                ) : (
-                  <>
-                    <UserX className="w-4 h-4" />
-                    Confirm Disqualification
-                  </>
+              <div className="space-y-2.5 text-xs sm:text-sm">
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-muted-foreground">Candidate</span>
+                  <span className="font-semibold">{selectedCandidateDetail.studentName}</span>
+                </div>
+                {selectedCandidateDetail.studentRollNumber && (
+                  <div className="flex justify-between py-1.5 border-b border-border">
+                    <span className="text-muted-foreground">Roll Number</span>
+                    <span className="font-mono">{selectedCandidateDetail.studentRollNumber}</span>
+                  </div>
                 )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Candidate Live Telemetry Detail Modal */}
-      {selectedCandidateDetail && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  Live Telemetry Details
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Candidate ID: {selectedCandidateDetail.sessionId}
-                </p>
-              </div>
-              <button
-                onClick={() => setSelectedCandidateDetail(null)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400">Candidate Name:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">{selectedCandidateDetail.studentName}</span>
-              </div>
-              {selectedCandidateDetail.studentRollNumber && (
-                <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-slate-500 dark:text-slate-400">Roll Number:</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{selectedCandidateDetail.studentRollNumber}</span>
+                {selectedCandidateDetail.studentEmail && (
+                  <div className="flex justify-between py-1.5 border-b border-border">
+                    <span className="text-muted-foreground">Email</span>
+                    <span className="font-mono">{selectedCandidateDetail.studentEmail}</span>
+                  </div>
+                )}
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-muted-foreground">Assessment</span>
+                  <span className="font-medium">
+                    {selectedCandidateDetail.examTitle} ({selectedCandidateDetail.examCode})
+                  </span>
                 </div>
-              )}
-              {selectedCandidateDetail.studentEmail && (
-                <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-slate-500 dark:text-slate-400">Email:</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{selectedCandidateDetail.studentEmail}</span>
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-muted-foreground">Current Question</span>
+                  <span className="font-mono">
+                    #{selectedCandidateDetail.currentIndex + 1} / {selectedCandidateDetail.totalQuestions}
+                  </span>
                 </div>
-              )}
-              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400">Assessment:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">{selectedCandidateDetail.examTitle} ({selectedCandidateDetail.examCode})</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400">Current Question:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">#{selectedCandidateDetail.currentIndex + 1} of {selectedCandidateDetail.totalQuestions}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400">Answered Questions:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">{selectedCandidateDetail.answeredCount}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400">Marked For Review:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">{selectedCandidateDetail.markedForReviewCount}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400">Time Remaining:</span>
-                <span className="font-semibold text-indigo-600 dark:text-indigo-400">{formatSeconds(selectedCandidateDetail.timeRemainingSeconds)}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400">Proctoring Violations:</span>
-                <span className={`font-semibold ${selectedCandidateDetail.violationsCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                  {selectedCandidateDetail.violationsCount} strikes
-                </span>
-              </div>
-              {selectedCandidateDetail.lastViolationMessage && (
-                <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 rounded-xl border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300">
-                  <strong>Latest Violation:</strong> {selectedCandidateDetail.lastViolationMessage}
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-muted-foreground">Answered</span>
+                  <span className="font-mono">{selectedCandidateDetail.answeredCount}</span>
                 </div>
-              )}
-            </div>
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-muted-foreground">Marked For Review</span>
+                  <span className="font-mono">{selectedCandidateDetail.markedForReviewCount}</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-muted-foreground">Time Remaining</span>
+                  <span className="font-mono font-semibold">
+                    {formatSeconds(selectedCandidateDetail.timeRemainingSeconds)}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5">
+                  <span className="text-muted-foreground">Violations</span>
+                  <Badge
+                    variant={selectedCandidateDetail.violationsCount > 0 ? 'destructive' : 'success'}
+                    className="font-mono"
+                  >
+                    {selectedCandidateDetail.violationsCount} strikes
+                  </Badge>
+                </div>
 
-            <div className="mt-6 flex justify-end">
-              <button
-                onClick={() => setSelectedCandidateDetail(null)}
-                className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                {selectedCandidateDetail.lastViolationMessage && (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="size-4" />
+                    <AlertDescription>
+                      <strong>Latest:</strong> {selectedCandidateDetail.lastViolationMessage}
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+
+              <DialogFooter>
+                <Button type="button" onClick={() => setSelectedCandidateDetail(null)}>
+                  Close
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

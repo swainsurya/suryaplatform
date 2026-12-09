@@ -1,20 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Clock, 
-  Award, 
-  Layers, 
-  CheckCircle2, 
-  AlertTriangle, 
-  ShieldCheck, 
-  ArrowRight, 
-  ArrowLeft, 
-  User, 
-  Hash, 
-  Mail, 
-  BookOpen, 
+import {
+  Clock,
+  Award,
+  Layers,
+  CheckCircle2,
+  AlertTriangle,
+  ShieldCheck,
+  ArrowRight,
+  ArrowLeft,
+  User,
+  Hash,
+  Mail,
+  BookOpen,
   HelpCircle,
-  CheckSquare,
-  Square,
   Sparkles,
   Zap,
   Edit2,
@@ -23,13 +21,26 @@ import {
   RefreshCw,
   Calendar,
   Users,
-  Lock
+  Lock,
+  Check,
+  Circle,
+  Bookmark,
+  Play,
+  Mic,
 } from 'lucide-react';
 import { Exam } from '../../types/exam';
 import { isMobileDevice } from '../../services/deviceUtils';
 import { useExamStore } from '../../store/useExamStore';
 import { getExamAttemptInfo, getExamScheduleInfo } from '../../services/examUtils';
 import { isExamAttemptedOnDevice, getDeviceExamAttempt } from '../../services/storage';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Separator } from '@/components/ui/separator';
 
 interface WelcomeInstructionScreenProps {
   exam: Exam;
@@ -117,7 +128,6 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
     }
   };
 
-  // Re-attach video stream if granted
   useEffect(() => {
     if (cameraStatus === 'granted' && previewStreamRef.current && previewVideoRef.current) {
       previewVideoRef.current.srcObject = previewStreamRef.current;
@@ -125,7 +135,6 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
     }
   }, [cameraStatus]);
 
-  // Clean up stream on unmount
   useEffect(() => {
     return () => {
       if (previewStreamRef.current) {
@@ -167,13 +176,11 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
       return;
     }
 
-    // Stop preview stream so ExamScreen can take over camera cleanly
     if (previewStreamRef.current) {
       previewStreamRef.current.getTracks().forEach((track) => track.stop());
       previewStreamRef.current = null;
     }
 
-    // Trigger full screen mode for desktop/laptop devices only (bypassed on mobile)
     if (!isMobileDevice()) {
       try {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -194,688 +201,658 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-3 sm:px-6 py-6 sm:py-8 space-y-5 sm:space-y-6 animate-fadeIn">
-      
-      {/* Top Breadcrumb & Return Action */}
-      <div className="flex items-center justify-between">
-        <button
+    <div className="max-w-4xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8 space-y-5 animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
+      {/* Top Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={onCancel}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+          className="text-muted-foreground hover:text-foreground -ml-2"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="size-4" />
           <span>Back to Exam Selection</span>
-        </button>
+        </Button>
 
         <div className="flex items-center gap-2">
-          <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
-            isProctored 
-              ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-          }`}>
-            {isProctored ? 'AI Proctored Exam' : 'Standard Exam'}
-          </span>
-          <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-            Exam Code: {exam.code}
-          </span>
+          <Badge variant={isProctored ? 'info' : 'secondary'} className="rounded-md">
+            {isProctored ? (
+              <>
+                <ShieldCheck className="size-3" />
+                <span>AI Proctored Exam</span>
+              </>
+            ) : (
+              <>
+                <BookOpen className="size-3" />
+                <span>Standard Exam</span>
+              </>
+            )}
+          </Badge>
+          <Badge variant="outline" className="font-mono rounded-md">
+            {exam.code}
+          </Badge>
         </div>
       </div>
 
-      {/* Critical Status Alerts: Schedule & Available Sheets */}
+      {/* Critical Status Alerts */}
       {isAlreadyAttempted && (
-        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fadeIn">
-          <div className="flex items-start gap-3">
-            <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <p className="font-extrabold text-sm text-amber-700 dark:text-amber-300">
-                Exam Already Completed on this Device
-              </p>
-              <p className="text-xs leading-relaxed text-amber-600 dark:text-amber-400">
-                This assessment is set to <strong>1 attempt only</strong> per candidate device. An attempt has already been submitted{pastAttempt?.submittedAt ? ` on ${new Date(pastAttempt.submittedAt).toLocaleDateString()}` : ''}. Retakes are not allowed.
-              </p>
+        <Alert variant="warning">
+          <Lock className="size-4" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+            <div>
+              <AlertTitle>Exam Already Completed on this Device</AlertTitle>
+              <AlertDescription>
+                This assessment is restricted to <strong>1 attempt only</strong> per candidate device.
+                {pastAttempt?.submittedAt ? ` Submitted on ${new Date(pastAttempt.submittedAt).toLocaleDateString()}.` : ''}
+              </AlertDescription>
             </div>
+            {pastAttempt?.submissionId && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => viewSubmissionScorecard(pastAttempt.submissionId)}
+                className="shrink-0"
+              >
+                View My Scorecard
+              </Button>
+            )}
           </div>
-          {pastAttempt?.submissionId && (
-            <button
-              type="button"
-              onClick={() => viewSubmissionScorecard(pastAttempt.submissionId)}
-              className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shrink-0 cursor-pointer shadow-xs transition-colors"
-            >
-              View My Scorecard
-            </button>
-          )}
-        </div>
+        </Alert>
       )}
 
       {attempts.isFull && (
-        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-xs flex items-start gap-3 animate-fadeIn">
-          <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <p className="font-extrabold text-sm text-rose-700 dark:text-rose-300">
-              No More Sheets Are Available
-            </p>
-            <p className="text-xs leading-relaxed text-rose-600 dark:text-rose-400">
-              The teacher has restricted this examination to <strong>{attempts.maxCandidates} candidate sheets</strong>, and all available sheets have been taken. Further attempts are no longer permitted.
-            </p>
-          </div>
-        </div>
+        <Alert variant="destructive">
+          <AlertTriangle className="size-4" />
+          <AlertTitle>No More Sheets Are Available</AlertTitle>
+          <AlertDescription>
+            The instructor restricted this examination to <strong>{attempts.maxCandidates} candidate sheets</strong>, and all seats have been filled.
+          </AlertDescription>
+        </Alert>
       )}
 
       {schedule.isUpcoming && (
-        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-3 animate-fadeIn">
-          <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <p className="font-extrabold text-sm text-amber-700 dark:text-amber-300">
-              Exam Scheduled to Start at {schedule.startTimeFormatted}
-            </p>
-            <p className="text-xs leading-relaxed text-amber-600 dark:text-amber-400">
-              This timed assessment has not started yet. You will be able to begin once the scheduled start time arrives.
-            </p>
-          </div>
-        </div>
+        <Alert variant="warning">
+          <Clock className="size-4" />
+          <AlertTitle>Exam Scheduled to Start at {schedule.startTimeFormatted}</AlertTitle>
+          <AlertDescription>
+            This timed assessment has not opened yet. You can start once the scheduled window begins.
+          </AlertDescription>
+        </Alert>
       )}
 
       {schedule.isExpired && (
-        <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs flex items-start gap-3 animate-fadeIn">
-          <AlertTriangle className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <p className="font-extrabold text-sm text-slate-700 dark:text-slate-300">
-              Exam Window Has Closed
-            </p>
-            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              The scheduled time window for this assessment concluded on {schedule.endTimeFormatted}. New submissions are no longer accepted.
-            </p>
-          </div>
-        </div>
+        <Alert variant="destructive">
+          <AlertTriangle className="size-4" />
+          <AlertTitle>Exam Window Has Closed</AlertTitle>
+          <AlertDescription>
+            The scheduled testing window concluded on {schedule.endTimeFormatted}. New submissions are no longer accepted.
+          </AlertDescription>
+        </Alert>
       )}
 
-      {/* Hero Welcome Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900 text-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-xl relative overflow-hidden border border-slate-800">
-        <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-          <BookOpen className="w-44 h-44" />
-        </div>
+      {/* Vercel-style Monochrome Briefing Header */}
+      <Card className="relative overflow-hidden bg-zinc-950 text-zinc-50 dark:bg-zinc-950 border-zinc-800">
+        <div className="vercel-grid-bg absolute inset-0 opacity-20 pointer-events-none" />
+        <CardContent className="relative z-10 p-5 sm:p-8 space-y-2.5">
+          <Badge variant="outline" className="border-zinc-700 bg-zinc-900/90 text-zinc-300 gap-1.5">
+            <Sparkles className="size-3" />
+            <span>Pre-Exam Briefing &amp; System Check</span>
+          </Badge>
 
-        <div className="relative z-10 space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-xs text-indigo-300 text-xs font-semibold">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Pre-Exam Instruction & Guidelines Screen</span>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
             {name.trim() ? (
-              <>Welcome, <span className="text-indigo-300">{name}</span>!</>
+              <>Welcome, <span className="text-zinc-300">{name}</span></>
             ) : (
               <>Candidate Exam Briefing</>
             )}
           </h1>
-          
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-            You are about to start <strong className="text-white font-bold">{exam.title}</strong> ({exam.subject}). 
-            Please review the duration, marking rules, question palette guide, and exam regulations below.
-          </p>
-        </div>
-      </div>
 
-      {/* Candidate Profile Verification Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3 transition-colors">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm flex items-center gap-2">
-            <User className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+          <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+            You are about to start <strong className="text-zinc-100">{exam.title}</strong> ({exam.subject}). Review the assessment rules, marking criteria, and hardware check below.
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Candidate Profile Card */}
+      <Card>
+        <CardHeader className="py-4 px-5 flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <User className="size-4 text-muted-foreground" />
             <span>Candidate Information</span>
-          </h3>
+          </CardTitle>
 
           {!isEditingCandidate && name.trim() && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => setIsEditingCandidate(true)}
-              className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-semibold flex items-center gap-1 cursor-pointer"
             >
-              <Edit2 className="w-3 h-3" />
+              <Edit2 className="size-3" />
               <span>Edit Details</span>
-            </button>
+            </Button>
           )}
-        </div>
+        </CardHeader>
 
-        {isEditingCandidate ? (
-          <div className="space-y-3 pt-1">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  Full Name *
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-                    <User className="w-4 h-4" />
+        <CardContent className="px-5 pb-5 space-y-3">
+          {isEditingCandidate ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="brief-name">Full Name *</Label>
+                  <div className="relative">
+                    <User className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      id="brief-name"
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (nameError) setNameError('');
+                      }}
+                      placeholder="Enter candidate name"
+                      className="pl-8"
+                      autoFocus
+                    />
                   </div>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (nameError) setNameError('');
-                    }}
-                    placeholder="Enter candidate name"
-                    className="w-full pl-9 pr-3 py-2 sm:py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
-                    autoFocus
-                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="brief-roll">Student Roll / ID</Label>
+                  <div className="relative">
+                    <Hash className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      id="brief-roll"
+                      type="text"
+                      value={roll}
+                      onChange={(e) => setRoll(e.target.value)}
+                      placeholder="e.g. CS-2026-042"
+                      className="pl-8"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="brief-email">Email (Optional)</Label>
+                  <div className="relative">
+                    <Mail className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      id="brief-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="student@college.edu"
+                      className="pl-8"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  Student Roll / ID
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-                    <Hash className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="text"
-                    value={roll}
-                    onChange={(e) => setRoll(e.target.value)}
-                    placeholder="e.g. CS-2026-042"
-                    className="w-full pl-9 pr-3 py-2 sm:py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  Email (Optional)
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="student@college.edu"
-                    className="w-full pl-9 pr-3 py-2 sm:py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
-                  />
-                </div>
-              </div>
+              {name.trim() && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  onClick={() => setIsEditingCandidate(false)}
+                  className="px-0 h-auto"
+                >
+                  Save and lock details
+                </Button>
+              )}
             </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Badge variant="secondary" className="py-1.5 px-3 rounded-md gap-1.5 text-xs font-semibold">
+                <User className="size-3.5" />
+                <span>{name}</span>
+              </Badge>
+              <Badge variant="outline" className="py-1.5 px-3 rounded-md gap-1.5 text-xs font-mono">
+                <Hash className="size-3.5 text-muted-foreground" />
+                <span>ID: {roll || 'Unassigned'}</span>
+              </Badge>
+              {email && (
+                <Badge variant="outline" className="py-1.5 px-3 rounded-md gap-1.5 text-xs">
+                  <Mail className="size-3.5 text-muted-foreground" />
+                  <span>{email}</span>
+                </Badge>
+              )}
+            </div>
+          )}
 
-            {name.trim() && (
-              <button
-                type="button"
-                onClick={() => setIsEditingCandidate(false)}
-                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-              >
-                Save and lock details
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900/60 text-indigo-900 dark:text-indigo-200 font-bold">
-              <User className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>{name}</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-              <Hash className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-              <span>ID: {roll || 'Unassigned'}</span>
-            </span>
-            {email && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-                <Mail className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                <span>{email}</span>
-              </span>
-            )}
-          </div>
-        )}
+          {nameError && (
+            <Alert variant="destructive">
+              <AlertTriangle className="size-4" />
+              <AlertDescription>{nameError}</AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
 
-        {nameError && (
-          <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{nameError}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Mandatory Camera System Check Card (Only when proctoring is enabled) */}
+      {/* Mandatory Camera & Mic System Check Card */}
       {isProctored && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3 transition-colors">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className={`p-2.5 rounded-xl ${
-                cameraStatus === 'granted' 
-                  ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400' 
-                  : cameraStatus === 'denied'
-                  ? 'bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-400'
-                  : 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400'
-              }`}>
-                <Camera className="w-5 h-5" />
+        <Card>
+          <CardHeader className="py-4 px-5 flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+            <div className="flex items-center gap-3">
+              <div
+                className={`size-9 rounded-lg border flex items-center justify-center shrink-0 ${
+                  cameraStatus === 'granted'
+                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
+                    : cameraStatus === 'denied'
+                    ? 'bg-red-500/10 border-red-500/25 text-red-600 dark:text-red-400'
+                    : 'bg-secondary border-border text-foreground'
+                }`}
+              >
+                <Camera className="size-4" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm flex items-center gap-1.5">
-                  <span>Webcam & AI Proctor Verification</span>
-                  <span className="text-red-500 font-black">*</span>
-                </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Camera access is mandatory for AI facial verification, multi-person detection, and posture proctoring.
+                <CardTitle className="text-sm flex items-center gap-1.5">
+                  <span>Webcam &amp; AI Proctor Verification</span>
+                  <span className="text-red-500">*</span>
+                </CardTitle>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Camera access is required for AI facial tracking, gaze shift detection, and voice monitoring.
                 </p>
               </div>
             </div>
 
             {cameraStatus === 'granted' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 shrink-0 self-start sm:self-auto">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>Camera Verified</span>
-              </span>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="success" className="rounded-md">
+                  <CheckCircle2 className="size-3" />
+                  <span>Camera Verified</span>
+                </Badge>
+                {micGranted && (
+                  <Badge variant="secondary" className="rounded-md">
+                    <Mic className="size-3 text-emerald-500" />
+                    <span>Mic Ready</span>
+                  </Badge>
+                )}
+              </div>
             )}
-          </div>
+          </CardHeader>
 
-          {/* Camera Preview / Activation State */}
-          {cameraStatus === 'granted' ? (
-            <div className="flex flex-col sm:flex-row items-center gap-4 p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
-              <div className="relative w-40 h-30 bg-black rounded-lg overflow-hidden shrink-0 border border-emerald-500/50 shadow-inner">
-                <video
-                  ref={previewVideoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover -scale-x-100"
-                />
-                <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                  <span>Live Feed</span>
+          <CardContent className="px-5 pb-5">
+            {cameraStatus === 'granted' ? (
+              <div className="flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-lg bg-secondary/70 border border-border animate-in fade-in-0 duration-200">
+                <div className="relative w-40 h-30 bg-black rounded-md overflow-hidden shrink-0 border border-emerald-500/40">
+                  <video
+                    ref={previewVideoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover -scale-x-100"
+                  />
+                  <Badge variant="success" className="absolute top-1.5 left-1.5 px-1.5 py-0 text-[9px] bg-black/75 text-emerald-400 border-emerald-500/40">
+                    <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>LIVE</span>
+                  </Badge>
                 </div>
-              </div>
-              <div className="space-y-1 text-center sm:text-left">
-                <h4 className="font-bold text-xs text-slate-900 dark:text-white">Camera is operating properly</h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Your face is centered in the feed. The AI vision system will continuously monitor for single-candidate focus during the exam.
-                </p>
-                <span className="inline-block text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
-                  ✓ {micGranted ? 'Camera & Microphone verified — ready to proceed' : 'Camera ready — proceed to exam'}
-                </span>
-              </div>
-            </div>
-          ) : cameraStatus === 'denied' ? (
-            <div className="p-3.5 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900/60 space-y-2">
-              <div className="flex items-start gap-2.5 text-red-900 dark:text-red-200 text-xs">
-                <VideoOff className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="block font-bold">Camera Access Required</strong>
-                  <p className="text-[11px] text-red-800 dark:text-red-300 mt-0.5 leading-snug">
-                    {cameraError}
+                <div className="space-y-1 text-center sm:text-left">
+                  <h4 className="font-semibold text-xs text-foreground">
+                    Hardware stream verified
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Keep your face centered inside the frame. The AI vision system monitors focus and multi-person presence throughout the exam.
+                  </p>
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium inline-flex items-center gap-1">
+                    <Check className="size-3" />
+                    <span>
+                      {micGranted
+                        ? 'Camera & Microphone verified — ready to proceed'
+                        : 'Camera ready — proceed to exam'}
+                    </span>
                   </p>
                 </div>
               </div>
-              <div className="flex justify-end pt-1">
-                <button
+            ) : cameraStatus === 'denied' ? (
+              <Alert variant="destructive" className="space-y-2">
+                <VideoOff className="size-4" />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+                  <div>
+                    <AlertTitle>Camera Access Required</AlertTitle>
+                    <AlertDescription>{cameraError}</AlertDescription>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={requestCameraPermission}
+                    className="shrink-0"
+                  >
+                    <RefreshCw className="size-3.5" />
+                    <span>Try Again</span>
+                  </Button>
+                </div>
+              </Alert>
+            ) : (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-lg bg-secondary/70 border border-border">
+                <p className="text-xs text-muted-foreground">
+                  Prompt your browser for camera &amp; microphone permission to verify your hardware feed before launching.
+                </p>
+                <Button
                   type="button"
+                  size="sm"
                   onClick={requestCameraPermission}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                  disabled={cameraStatus === 'checking'}
+                  className="shrink-0"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Try Again</span>
-                </button>
+                  <Camera className="size-3.5" />
+                  <span>{cameraStatus === 'checking' ? 'Requesting Access...' : 'Allow Camera & Test'}</span>
+                </Button>
               </div>
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 bg-indigo-50/60 dark:bg-indigo-950/40 rounded-xl border border-indigo-100 dark:border-indigo-900/50">
-              <p className="text-xs text-indigo-900 dark:text-indigo-200">
-                Please click the button to prompt your browser for camera permission and test your video feed before starting.
-              </p>
-              <button
-                type="button"
-                onClick={requestCameraPermission}
-                disabled={cameraStatus === 'checking'}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0"
-              >
-                <Camera className="w-4 h-4" />
-                <span>{cameraStatus === 'checking' ? 'Requesting Access...' : 'Allow Camera & Test Video'}</span>
-              </button>
-            </div>
-          )}
-        </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {/* 4 Stat Overview Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
-        
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs text-center transition-colors">
-          <Clock className="w-5 h-5 text-indigo-600 dark:text-indigo-400 mx-auto mb-1" />
-          <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">Duration</span>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{exam.durationMinutes} Mins</p>
-          <span className="text-[10px] text-slate-500 dark:text-slate-400">Continuous clock</span>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Card className="p-4 text-center space-y-1">
+          <Clock className="size-4 text-muted-foreground mx-auto" />
+          <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block">
+            Duration
+          </span>
+          <p className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums">{exam.durationMinutes}m</p>
+          <span className="text-[10px] text-muted-foreground">Continuous clock</span>
+        </Card>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs text-center transition-colors">
-          <Layers className="w-5 h-5 text-purple-600 dark:text-purple-400 mx-auto mb-1" />
-          <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">Questions</span>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{exam.questions.length} MCQs</p>
-          <span className="text-[10px] text-slate-500 dark:text-slate-400">Single correct choice</span>
-        </div>
+        <Card className="p-4 text-center space-y-1">
+          <Layers className="size-4 text-muted-foreground mx-auto" />
+          <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block">
+            Questions
+          </span>
+          <p className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums">{exam.questions.length}</p>
+          <span className="text-[10px] text-muted-foreground">Multiple choice</span>
+        </Card>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs text-center transition-colors">
-          <Award className="w-5 h-5 text-amber-500 dark:text-amber-400 mx-auto mb-1" />
-          <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">Total Marks</span>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{exam.totalMarks} Pts</p>
-          <span className="text-[10px] text-slate-500 dark:text-slate-400">Maximum score</span>
-        </div>
+        <Card className="p-4 text-center space-y-1">
+          <Award className="size-4 text-muted-foreground mx-auto" />
+          <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block">
+            Total Marks
+          </span>
+          <p className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums">{exam.totalMarks}</p>
+          <span className="text-[10px] text-muted-foreground">Maximum score</span>
+        </Card>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs text-center transition-colors">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mx-auto mb-1" />
-          <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">Passing Mark</span>
-          <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">{exam.passingPercentage}%</p>
-          <span className="text-[10px] text-slate-500 dark:text-slate-400">{passingMarks} marks needed</span>
-        </div>
-
+        <Card className="p-4 text-center space-y-1">
+          <CheckCircle2 className="size-4 text-emerald-500 mx-auto" />
+          <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block">
+            Pass Mark
+          </span>
+          <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums">
+            {exam.passingPercentage}%
+          </p>
+          <span className="text-[10px] text-muted-foreground">{passingMarks} marks needed</span>
+        </Card>
       </div>
 
-      {/* Schedule Window & Sheet Capacity Cards */}
+      {/* Schedule & Sheet Capacity */}
       {(exam.startTime || exam.endTime || exam.maxCandidates) && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {(exam.startTime || exam.endTime) && (
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3 transition-colors">
-              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 shrink-0">
-                <Calendar className="w-5 h-5" />
+            <Card className="p-4 flex-row items-center gap-3">
+              <div className="size-9 rounded-lg bg-secondary border border-border flex items-center justify-center shrink-0">
+                <Calendar className="size-4 text-foreground" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block">
                   Schedule Window
                 </span>
-                <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                <p className="text-xs sm:text-sm font-semibold truncate flex items-center gap-1.5">
                   {!schedule.isUpcoming && !schedule.isExpired && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                    <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                   )}
                   <span>
-                    {schedule.isUpcoming ? `Starts: ${schedule.startTimeFormatted}` : `Live Now (Ends: ${schedule.endTimeFormatted || 'Open'})`}
+                    {schedule.isUpcoming
+                      ? `Starts: ${schedule.startTimeFormatted}`
+                      : `Live Now (Ends: ${schedule.endTimeFormatted || 'Open'})`}
                   </span>
                 </p>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
-                  {exam.startTime && exam.endTime ? `${schedule.startTimeFormatted} → ${schedule.endTimeFormatted}` : 'Scheduled assessment window'}
+                <span className="text-[10px] text-muted-foreground block truncate">
+                  {exam.startTime && exam.endTime
+                    ? `${schedule.startTimeFormatted} → ${schedule.endTimeFormatted}`
+                    : 'Scheduled assessment window'}
                 </span>
               </div>
-            </div>
+            </Card>
           )}
 
           {attempts.maxCandidates !== null && (
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3 transition-colors">
-              <div className={`p-2.5 rounded-xl border shrink-0 ${
-                attempts.isFull
-                  ? 'bg-rose-50 dark:bg-rose-950/70 border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400'
-                  : 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400'
-              }`}>
-                <Users className="w-5 h-5" />
+            <Card className="p-4 flex-row items-center gap-3">
+              <div className="size-9 rounded-lg bg-secondary border border-border flex items-center justify-center shrink-0">
+                <Users className="size-4 text-foreground" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block">
                   Available Exam Sheets
                 </span>
-                <p className={`text-xs sm:text-sm font-bold truncate ${
-                  attempts.isFull ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
-                }`}>
-                  {attempts.isFull ? 'No more sheets are available' : `${attempts.remainingSheets} of ${attempts.maxCandidates} Available`}
+                <p className={`text-xs sm:text-sm font-semibold truncate ${attempts.isFull ? 'text-red-500' : 'text-foreground'}`}>
+                  {attempts.isFull
+                    ? 'No more sheets are available'
+                    : `${attempts.remainingSheets} of ${attempts.maxCandidates} Available`}
                 </p>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
-                  {attempts.attemptedCount} candidate attempts registered so far
+                <span className="text-[10px] text-muted-foreground block truncate">
+                  {attempts.attemptedCount} candidate attempts registered
                 </span>
               </div>
-            </div>
+            </Card>
           )}
         </div>
       )}
 
-      {/* Marking Scheme Alert */}
-      <div className={`p-4 rounded-2xl border text-xs flex items-start gap-3 transition-colors ${
-        exam.negativeMarking > 0 
-          ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/80 text-amber-950 dark:text-amber-200'
-          : 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/80 text-emerald-950 dark:text-emerald-200'
-      }`}>
+      {/* Marking Policy Alert */}
+      <Alert variant={exam.negativeMarking > 0 ? 'warning' : 'success'}>
         {exam.negativeMarking > 0 ? (
-          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="size-4" />
         ) : (
-          <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+          <ShieldCheck className="size-4" />
         )}
-        <div className="space-y-0.5">
-          <p className="font-bold text-sm">
-            Marking Policy: {exam.negativeMarking > 0 ? `Negative Marking Active (-${exam.negativeMarking} deduction)` : 'No Negative Penalty'}
-          </p>
-          <p className="text-[11px] sm:text-xs opacity-90 leading-relaxed">
-            {exam.negativeMarking > 0 
-              ? `Correct answers earn full marks. Incorrect answers will deduct ${exam.negativeMarking} marks from your score. Unattempted questions incur zero deduction.`
-              : 'Correct answers earn full marks. There are zero penalties for wrong or skipped answers.'
-            }
-          </p>
-        </div>
-      </div>
+        <AlertTitle>
+          Marking Policy: {exam.negativeMarking > 0 ? `Negative Marking (-${exam.negativeMarking} per wrong answer)` : 'No Negative Penalty'}
+        </AlertTitle>
+        <AlertDescription>
+          {exam.negativeMarking > 0
+            ? `Correct answers earn full marks. Incorrect answers deduct ${exam.negativeMarking} marks. Skipped questions incur zero deduction.`
+            : 'Correct answers earn full marks with zero penalties for incorrect or skipped responses.'}
+        </AlertDescription>
+      </Alert>
 
-      {/* Palette Guide & Legend */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3 transition-colors">
-        <h3 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm flex items-center gap-2">
-          <HelpCircle className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-          <span>Question Palette Legend</span>
-        </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          The right-side palette helps you navigate between questions at any time:
-        </p>
+      {/* Question Palette Legend */}
+      <Card>
+        <CardHeader className="py-4 px-5 space-y-1">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <HelpCircle className="size-4 text-muted-foreground" />
+            <span>Question Palette Legend</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-secondary/70 border border-border">
+              <span className="size-6 rounded-md bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <Check className="size-3.5" />
+              </span>
+              <div>
+                <span className="font-semibold block text-[11px]">Answered</span>
+                <span className="text-[10px] text-muted-foreground">Saved</span>
+              </div>
+            </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-xs pt-1">
-          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-            <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
-              ✓
-            </span>
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white block text-[11px]">Answered</span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">Response saved</span>
+            <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-secondary/70 border border-border">
+              <span className="size-6 rounded-md bg-background text-muted-foreground border border-border flex items-center justify-center shrink-0">
+                <Circle className="size-3" />
+              </span>
+              <div>
+                <span className="font-semibold block text-[11px]">Unanswered</span>
+                <span className="text-[10px] text-muted-foreground">Not attempted</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-secondary/70 border border-border">
+              <span className="size-6 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
+                <Bookmark className="size-3" />
+              </span>
+              <div>
+                <span className="font-semibold block text-[11px]">Review</span>
+                <span className="text-[10px] text-muted-foreground">Flagged</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-secondary/70 border border-border">
+              <span className="size-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                <Play className="size-3 fill-current" />
+              </span>
+              <div>
+                <span className="font-semibold block text-[11px]">Active</span>
+                <span className="text-[10px] text-muted-foreground">Current view</span>
+              </div>
             </div>
           </div>
-
-          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-            <span className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold text-xs flex items-center justify-center shrink-0">
-              ○
-            </span>
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white block text-[11px]">Unanswered</span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">Not attempted</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-            <span className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-800 font-bold text-xs flex items-center justify-center shrink-0">
-              ★
-            </span>
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white block text-[11px]">Review</span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">Marked to check</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-            <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white ring-2 ring-indigo-300 dark:ring-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
-              ▶
-            </span>
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white block text-[11px]">Active</span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">Currently viewing</span>
-            </div>
-          </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* Rules & Guidelines */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3 transition-colors">
-        <h3 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-          <span>Rules & Test Instructions</span>
-        </h3>
+      <Card>
+        <CardHeader className="py-4 px-5">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <ShieldCheck className="size-4 text-emerald-500" />
+            <span>Rules &amp; Test Instructions</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <ul className="space-y-2 text-xs text-muted-foreground">
+            <li className="flex items-start gap-2.5">
+              <span className="size-1.5 rounded-full bg-foreground mt-1.5 shrink-0" />
+              <span>
+                <strong className="text-foreground">Continuous Countdown Timer:</strong> Once you start, your {exam.durationMinutes}-minute clock begins and cannot be paused.
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <span className="size-1.5 rounded-full bg-foreground mt-1.5 shrink-0" />
+              <span>
+                <strong className="text-foreground">Instant Auto-Save:</strong> Responses are saved continuously and can be updated before final submission.
+              </span>
+            </li>
+            {isProctored && (
+              <>
+                <li className="flex items-start gap-2.5">
+                  <span className="size-1.5 rounded-full bg-foreground mt-1.5 shrink-0" />
+                  <span>
+                    <strong className="text-foreground">AI Camera, Gaze &amp; Audio Proctoring:</strong> Monitors missing faces, multiple people, gaze shifts, and sustained voices. Exceeding {exam.maxViolationsAllowed ?? 3} violations automatically terminates your exam.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="size-1.5 rounded-full bg-foreground mt-1.5 shrink-0" />
+                  <span>
+                    <strong className="text-foreground">Privacy Shield &amp; Lockdown:</strong> Screenshots, tab switching, copy/paste, split-screen windows, and window defocusing are blocked and logged.
+                  </span>
+                </li>
+              </>
+            )}
+            {!isMobileDevice() && (
+              <li className="flex items-start gap-2.5">
+                <span className="size-1.5 rounded-full bg-foreground mt-1.5 shrink-0" />
+                <span>
+                  <strong className="text-foreground">Fullscreen Mode:</strong> Launches in fullscreen on desktop/laptop. {isProctored ? 'Exiting fullscreen logs a violation.' : ''}
+                </span>
+              </li>
+            )}
+            <li className="flex items-start gap-2.5">
+              <span className="size-1.5 rounded-full bg-foreground mt-1.5 shrink-0" />
+              <span>
+                <strong className="text-foreground">Cloud Sync &amp; Scorecard:</strong> Answers verify with Firebase Firestore and display your detailed breakdown immediately upon submission.
+              </span>
+            </li>
+          </ul>
+        </CardContent>
+      </Card>
 
-        <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-          <li className="flex items-start gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
-            <span>
-              <strong>Continuous Countdown Timer:</strong> Once you click <em>"Start Exam"</em>, your {exam.durationMinutes}-minute countdown will begin and cannot be paused.
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
-            <span>
-              <strong>Instant Auto-Save:</strong> Selected options are saved automatically. You can jump between questions and change choices before final submission.
-            </span>
-          </li>
-          {isProctored && (
-            <li className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
-              <span>
-                <strong>AI Camera & Posture Proctoring:</strong> Your camera actively monitors for zero faces (leaving the desk), multiple people in frame, and persistent looking away. Exceeding {exam.maxViolationsAllowed ?? 3} violations will <strong>automatically terminate</strong> and disqualify your exam.
-              </span>
-            </li>
-          )}
-          {isProctored && (
-            <li className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
-              <span>
-                <strong>Anti-Screenshot & Capture Shield:</strong> Screenshots (PrtScn), Snipping Tool, screen recording, and window defocusing are strictly blocked by an automatic Security Privacy Shield.
-              </span>
-            </li>
-          )}
-          {isProctored ? (
-            <li className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
-              <span>
-                <strong>Anti-Cheat & Tab Monitoring:</strong> Window changes, tab switches, copy/pasting, and right-clicks are strictly blocked and logged as violations.
-              </span>
-            </li>
-          ) : (
-            <li className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 mt-1.5 shrink-0" />
-              <span>
-                <strong>Standard Exam Mode:</strong> This assessment is conducted in standard mode. No webcam or AI vision monitoring is required.
-              </span>
-            </li>
-          )}
-          {!isMobileDevice() && (
-            <li className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
-              <span>
-                <strong>Fullscreen Assessment Mode:</strong> Starting the exam activates full screen mode for a focused, distraction-free environment. {isProctored ? 'Exiting fullscreen is tracked as a proctoring infraction.' : ''}
-              </span>
-            </li>
-          )}
-          <li className="flex items-start gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
-            <span>
-              <strong>Auto-Submission:</strong> The exam submits automatically upon timer expiration or if concluded by the teacher from their panel.
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
-            <span>
-              <strong>Database Cloud Sync & Instant Scorecard:</strong> When you submit, answers are verified with Firebase Firestore, showing your full marks breakdown immediately.
-            </span>
-          </li>
-        </ul>
-      </div>
-
-      {/* Candidate Agreement Checkbox & Start Exam Action */}
-      <div className="bg-slate-100 dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4 transition-colors">
-        <label 
-          onClick={() => setHasAgreed(!hasAgreed)}
-          className="flex items-start gap-3 cursor-pointer select-none text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200"
-        >
-          {hasAgreed ? (
-            <CheckSquare className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-          ) : (
-            <Square className="w-5 h-5 text-slate-400 dark:text-slate-600 shrink-0 mt-0.5" />
-          )}
-          <span>
-            I have read, understood, and agree to all the examination rules, marking scheme, and test instructions detailed above.
-          </span>
-        </label>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-center"
+      {/* Agreement & Launch Bar */}
+      <Card className="bg-secondary/50">
+        <CardContent className="p-5 space-y-4">
+          <label
+            htmlFor="agree-rules-checkbox"
+            className="flex items-start gap-3 cursor-pointer select-none text-xs sm:text-sm font-medium text-foreground"
           >
-            Cancel & Return
-          </button>
+            <Checkbox
+              id="agree-rules-checkbox"
+              checked={hasAgreed}
+              onCheckedChange={(checked) => setHasAgreed(Boolean(checked))}
+              className="mt-0.5"
+            />
+            <span>
+              I have read, understood, and agree to follow all examination rules, marking policies, and integrity instructions above.
+            </span>
+          </label>
 
-          {isAlreadyAttempted ? (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <button
+          <Separator />
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+            >
+              Cancel &amp; Return
+            </Button>
+
+            {isAlreadyAttempted ? (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <Button type="button" disabled variant="secondary">
+                  <Lock className="size-4" />
+                  <span>Already Attempted (1 Attempt Limit)</span>
+                </Button>
+                {pastAttempt?.submissionId && (
+                  <Button
+                    type="button"
+                    onClick={() => viewSubmissionScorecard(pastAttempt.submissionId)}
+                  >
+                    <span>View Scorecard</span>
+                  </Button>
+                )}
+              </div>
+            ) : attempts.isFull ? (
+              <Button type="button" disabled variant="destructive">
+                <AlertTriangle className="size-4" />
+                <span>No more sheets are available</span>
+              </Button>
+            ) : schedule.isUpcoming ? (
+              <Button type="button" disabled variant="secondary">
+                <Clock className="size-4" />
+                <span>Exam Starts {schedule.startTimeFormatted}</span>
+              </Button>
+            ) : schedule.isExpired ? (
+              <Button type="button" disabled variant="secondary">
+                <AlertTriangle className="size-4" />
+                <span>Exam Window Ended</span>
+              </Button>
+            ) : (
+              <Button
                 type="button"
-                disabled
-                className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-amber-600 text-white cursor-not-allowed shadow-none"
+                size="lg"
+                onClick={handleStartExamClick}
+                disabled={!hasAgreed}
+                className="font-semibold"
               >
-                <Lock className="w-4 h-4" />
-                <span>Already Attempted (1 Attempt Limit)</span>
-              </button>
-              {pastAttempt?.submissionId && (
-                <button
-                  type="button"
-                  onClick={() => viewSubmissionScorecard(pastAttempt.submissionId)}
-                  className="flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
-                >
-                  <CheckSquare className="w-4 h-4" />
-                  <span>View Scorecard</span>
-                </button>
-              )}
-            </div>
-          ) : attempts.isFull ? (
-            <button
-              type="button"
-              disabled
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm bg-rose-600 text-white cursor-not-allowed shadow-none"
-            >
-              <AlertTriangle className="w-4 h-4" />
-              <span>No more sheets are available</span>
-            </button>
-          ) : schedule.isUpcoming ? (
-            <button
-              type="button"
-              disabled
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm bg-amber-600 text-white cursor-not-allowed shadow-none"
-            >
-              <Clock className="w-4 h-4" />
-              <span>Exam Starts {schedule.startTimeFormatted}</span>
-            </button>
-          ) : schedule.isExpired ? (
-            <button
-              type="button"
-              disabled
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-600 text-white cursor-not-allowed shadow-none"
-            >
-              <AlertTriangle className="w-4 h-4" />
-              <span>Exam Window Ended</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleStartExamClick}
-              disabled={!hasAgreed}
-              className={`flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm shadow-lg transition-all cursor-pointer ${
-                hasAgreed
-                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/30 hover:scale-[1.01]'
-                  : 'bg-slate-300 dark:bg-slate-800 text-slate-500 dark:text-slate-600 cursor-not-allowed shadow-none'
-              }`}
-            >
-              {(!isProctored || cameraStatus === 'granted') ? (
-                <>
-                  <Zap className="w-4 h-4 fill-current" />
-                  <span>Start Exam</span>
-                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                </>
-              ) : (
-                <>
-                  <Camera className="w-4 h-4" />
-                  <span>{cameraStatus === 'checking' ? 'Testing Camera...' : 'Verify Camera & Start Exam'}</span>
-                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      </div>
-
+                {(!isProctored || cameraStatus === 'granted') ? (
+                  <>
+                    <Zap className="size-4 fill-current" />
+                    <span>Start Exam</span>
+                    <ArrowRight className="size-4" />
+                  </>
+                ) : (
+                  <>
+                    <Camera className="size-4" />
+                    <span>{cameraStatus === 'checking' ? 'Testing Camera...' : 'Verify Camera & Start Exam'}</span>
+                    <ArrowRight className="size-4" />
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

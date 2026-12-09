@@ -6,7 +6,9 @@ import { StudentHome } from './components/student/StudentHome';
 import { ExamScreen } from './components/student/ExamScreen';
 import { StudentScorecard } from './components/student/StudentScorecard';
 import { useExamStore } from './store/useExamStore';
-import { Lock } from 'lucide-react';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { Button } from '@/components/ui/button';
+import { Lock, GraduationCap } from 'lucide-react';
 
 export function App() {
   const {
@@ -51,90 +53,102 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white transition-colors duration-200">
-      {/* Global Navigation Bar (Hidden while taking an exam) */}
-      {!activeTestSession && <Navbar />}
+    <TooltipProvider delayDuration={150}>
+      <div className="min-h-screen bg-background text-foreground flex flex-col font-sans selection:bg-primary selection:text-primary-foreground transition-colors duration-200">
+        {/* Global Navigation Bar (Hidden while taking an exam) */}
+        {!activeTestSession && <Navbar />}
 
-      {/* Main Content Area */}
-      <main className="flex-1">
-        {/* Case 1: Student is currently in an active exam */}
-        {activeTestSession ? (
-          <ExamScreen
-            exam={activeTestSession.exam}
-            studentName={activeTestSession.studentName}
-            studentRollNumber={activeTestSession.studentRollNumber}
-            studentEmail={activeTestSession.studentEmail}
-            onFinishExam={finishExam}
-            onCancel={exitToHome}
-          />
-        ) : activeScorecard ? (
-          /* Case 2: Student just finished and is viewing their scorecard */
-          <StudentScorecard
-            submission={activeScorecard.submission}
-            exam={activeScorecard.exam}
-            onGoHome={exitToHome}
-          />
-        ) : currentView === 'teacher' ? (
-          /* Case 3: Teacher Portal - strictly guarded */
-          isTeacherAuth ? (
-            <TeacherDashboard
-              exams={exams}
-              submissions={submissions}
-              onRefreshData={syncLiveSessions}
-              onStudentPortalPreview={handleTestRunFromTeacher}
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col">
+          {/* Case 1: Student is currently in an active exam */}
+          {activeTestSession ? (
+            <ExamScreen
+              exam={activeTestSession.exam}
+              studentName={activeTestSession.studentName}
+              studentRollNumber={activeTestSession.studentRollNumber}
+              studentEmail={activeTestSession.studentEmail}
+              onFinishExam={finishExam}
+              onCancel={exitToHome}
             />
+          ) : activeScorecard ? (
+            /* Case 2: Student just finished and is viewing their scorecard */
+            <StudentScorecard
+              submission={activeScorecard.submission}
+              exam={activeScorecard.exam}
+              onGoHome={exitToHome}
+            />
+          ) : currentView === 'teacher' ? (
+            /* Case 3: Teacher Portal - strictly guarded */
+            isTeacherAuth ? (
+              <TeacherDashboard
+                exams={exams}
+                submissions={submissions}
+                onRefreshData={syncLiveSessions}
+                onStudentPortalPreview={handleTestRunFromTeacher}
+              />
+            ) : (
+              <TeacherLogin
+                onSuccess={loginTeacher}
+                onGoToStudent={() => setCurrentView('student')}
+              />
+            )
           ) : (
-            <TeacherLogin
-              onSuccess={loginTeacher}
-              onGoToStudent={() => setCurrentView('student')}
+            /* Case 4: Student Portal Home */
+            <StudentHome
+              exams={exams}
+              initialExamCode={urlExamCode}
+              onStartExam={startExam}
             />
-          )
-        ) : (
-          /* Case 4: Student Portal Home */
-          <StudentHome
-            exams={exams}
-            initialExamCode={urlExamCode}
-            onStartExam={startExam}
-          />
-        )}
-      </main>
+          )}
+        </main>
 
-      {/* Footer */}
-      {!activeTestSession && (
-        <footer className="no-print bg-white dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 py-4 sm:py-6 text-center text-xs text-slate-500 dark:text-slate-400 transition-colors duration-200">
-          <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 font-medium">
-              <span className="text-slate-900 dark:text-slate-200">SuryaPlatform Exam Suite</span>
-              <span className="hidden sm:inline text-slate-400 dark:text-slate-600">•</span>
-              <span className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">
-                Secure Assessment System & Cloud Database
-              </span>
+        {/* Vercel-style Minimal Footer */}
+        {!activeTestSession && (
+          <footer className="no-print border-t border-border bg-background/80 backdrop-blur-sm py-5 text-xs text-muted-foreground transition-colors">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2 font-medium">
+                <span className="inline-flex size-5 items-center justify-center rounded bg-foreground text-background">
+                  <GraduationCap className="size-3" />
+                </span>
+                <span className="text-foreground font-semibold tracking-tight">SuryaPlatform</span>
+                <span className="hidden sm:inline text-border">/</span>
+                <span className="hidden sm:inline text-muted-foreground">
+                  Secure Assessment &amp; Cloud Proctoring
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] sm:text-xs">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Real-Time Sync</span>
+                </span>
+                <span className="text-border">•</span>
+                <span>Automated Timer</span>
+                <span className="text-border">•</span>
+                <span>Instant Scorecards</span>
+
+                {!isTeacherAuth && (
+                  <>
+                    <span className="text-border">•</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => setCurrentView('teacher')}
+                      className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+                      title="Instructor Portal Access"
+                    >
+                      <Lock className="size-3" />
+                      <span>Staff Access</span>
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
-            
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-slate-400 dark:text-slate-500 text-[10px] sm:text-xs">
-              <span>Automated Timer</span>
-              <span>•</span>
-              <span>Instant Scorecards</span>
-              
-              {!isTeacherAuth && (
-                <>
-                  <span>•</span>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentView('teacher')}
-                    className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-flex items-center gap-1 cursor-pointer font-medium text-slate-500 dark:text-slate-400"
-                    title="Instructor Portal Access"
-                  >
-                    <Lock className="w-3 h-3" />
-                    <span>Staff Access</span>
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </footer>
-      )}
-    </div>
+          </footer>
+        )}
+      </div>
+    </TooltipProvider>
   );
 }
 
