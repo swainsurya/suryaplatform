@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import confetti from 'canvas-confetti';
 import {
   Trophy,
   Clock,
@@ -32,15 +31,17 @@ export const StudentScorecard: React.FC<StudentScorecardProps> = ({
 }) => {
   useEffect(() => {
     if (submission.isPassed) {
-      try {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
+      import('canvas-confetti')
+        .then(({ default: confetti }) => {
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 },
+          });
+        })
+        .catch((e) => {
+          console.error('Confetti animation error:', e);
         });
-      } catch (e) {
-        console.error('Confetti animation error:', e);
-      }
     }
   }, [submission.isPassed]);
 
@@ -317,14 +318,14 @@ export const StudentScorecard: React.FC<StudentScorecardProps> = ({
                             : 'bg-background border-border text-muted-foreground'
                         }`}
                       >
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-start gap-2 min-w-0 flex-1">
                           <span className="font-mono text-muted-foreground font-semibold shrink-0">
                             {String.fromCharCode(65 + optIdx)}.
                           </span>
-                          <span className="truncate">{opt}</span>
+                          <span className="break-words min-w-0">{opt}</span>
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center flex-wrap justify-end gap-1 shrink-0">
                           {isUserPick && (
                             <Badge variant={isCorrectAnswer ? 'success' : 'destructive'} className="text-[10px] rounded-sm px-1.5 py-0">
                               Your Pick

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   Plus,
   BookOpen,
@@ -25,12 +25,29 @@ import {
   Lock,
   Radio,
   X,
+  Loader2,
 } from 'lucide-react';
 import { Exam, ExamSubmission } from '../../types/exam';
-import { ExamEditor } from './ExamEditor';
-import { ParticipantScorecards } from './ParticipantScorecards';
-import { LiveAttendanceMonitor } from './LiveAttendanceMonitor';
 import { useExamStore } from '../../store/useExamStore';
+
+const ExamEditor = lazy(() =>
+  import('./ExamEditor').then((m) => ({ default: m.ExamEditor }))
+);
+const ParticipantScorecards = lazy(() =>
+  import('./ParticipantScorecards').then((m) => ({ default: m.ParticipantScorecards }))
+);
+const LiveAttendanceMonitor = lazy(() =>
+  import('./LiveAttendanceMonitor').then((m) => ({ default: m.LiveAttendanceMonitor }))
+);
+
+function TabFallback() {
+  return (
+    <div className="py-16 flex items-center justify-center gap-2 text-xs font-mono text-muted-foreground">
+      <Loader2 className="size-4 animate-spin" />
+      <span>Loading module...</span>
+    </div>
+  );
+}
 import { testFirestoreConnection } from '../../services/firebase';
 import { getExamAttemptInfo, getExamScheduleInfo } from '../../services/examUtils';
 import { Button } from '@/components/ui/button';
@@ -275,26 +292,28 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
       {/* Primary Navigation Tabs OR Editor */}
       {activeTab === 'editor' ? (
-        <ExamEditor
-          initialExam={editingExam}
-          onSaveSuccess={handleSaveSuccess}
-          onCancel={() => setActiveTab('exams')}
-        />
+        <Suspense fallback={<TabFallback />}>
+          <ExamEditor
+            initialExam={editingExam}
+            onSaveSuccess={handleSaveSuccess}
+            onCancel={() => setActiveTab('exams')}
+          />
+        </Suspense>
       ) : (
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as 'exams' | 'submissions' | 'live')}
         >
-          <TabsList className="w-full sm:w-auto overflow-x-auto no-scrollbar h-10">
-            <TabsTrigger value="exams" className="h-8 text-xs sm:text-sm">
+          <TabsList className="w-full sm:w-auto h-10 justify-start sm:justify-center">
+            <TabsTrigger value="exams" className="h-8 px-2.5 sm:px-3 text-xs sm:text-sm shrink-0">
               <BookOpen className="size-3.5" />
               <span>All Exams ({exams.length})</span>
             </TabsTrigger>
-            <TabsTrigger value="submissions" className="h-8 text-xs sm:text-sm">
+            <TabsTrigger value="submissions" className="h-8 px-2.5 sm:px-3 text-xs sm:text-sm shrink-0">
               <Users className="size-3.5" />
               <span>Scorecards ({submissions.length})</span>
             </TabsTrigger>
-            <TabsTrigger value="live" className="h-8 text-xs sm:text-sm">
+            <TabsTrigger value="live" className="h-8 px-2.5 sm:px-3 text-xs sm:text-sm shrink-0">
               <Radio className={`size-3.5 ${liveSessions.length > 0 ? 'text-emerald-500 animate-pulse' : ''}`} />
               <span>Live Attending</span>
               <Badge
@@ -307,15 +326,19 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           </TabsList>
 
           <TabsContent value="live">
-            <LiveAttendanceMonitor />
+            <Suspense fallback={<TabFallback />}>
+              <LiveAttendanceMonitor />
+            </Suspense>
           </TabsContent>
 
           <TabsContent value="submissions">
-            <ParticipantScorecards
-              exams={exams}
-              submissions={submissions}
-              onSubmissionsUpdated={onRefreshData}
-            />
+            <Suspense fallback={<TabFallback />}>
+              <ParticipantScorecards
+                exams={exams}
+                submissions={submissions}
+                onSubmissionsUpdated={onRefreshData}
+              />
+            </Suspense>
           </TabsContent>
 
           <TabsContent value="exams" className="space-y-5">
@@ -439,8 +462,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                         </div>
 
                         {(exam.startTime || exam.endTime) && (
-                          <div className="flex items-center justify-between text-[11px] p-2.5 rounded-lg bg-secondary/50 border border-border">
-                            <span className="text-muted-foreground flex items-center gap-1.5">
+                          <div className="flex items-center justify-between flex-wrap gap-1.5 text-[11px] p-2.5 rounded-lg bg-secondary/50 border border-border">
+                            <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
                               <Calendar className="size-3.5" />
                               <span>Schedule:</span>
                             </span>
@@ -461,7 +484,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                         )}
 
                         <div className="p-2.5 rounded-lg bg-secondary/50 border border-border text-xs space-y-1.5">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between flex-wrap gap-1.5">
                             <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
                               <Users className="size-3.5" />
                               <span>Submissions / Sheets:</span>
@@ -671,8 +694,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
                 <div className="space-y-1.5">
                   <Label className="uppercase tracking-wider text-[10px]">Unique Exam Code</Label>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-secondary border border-border font-mono text-base font-bold tracking-wider">
-                    <span>{shareModalExam.code}</span>
+                  <div className="flex items-center justify-between flex-wrap gap-2 p-3 rounded-lg bg-secondary border border-border font-mono text-base font-bold tracking-wider">
+                    <span className="break-all">{shareModalExam.code}</span>
                     <Button
                       type="button"
                       variant="ghost"

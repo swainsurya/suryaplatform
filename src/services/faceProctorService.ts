@@ -1,5 +1,4 @@
-import * as tf from '@tensorflow/tfjs';
-import * as blazeface from '@tensorflow-models/blazeface';
+import type * as blazeface from '@tensorflow-models/blazeface';
 import { ProctoringViolation, ProctoringViolationType } from '../types/exam';
 
 export interface FaceDetectionStatus {
@@ -23,15 +22,20 @@ let loadedModel: blazeface.BlazeFaceModel | null = null;
 let modelLoadingPromise: Promise<blazeface.BlazeFaceModel> | null = null;
 
 /**
- * Singleton loader for BlazeFace model to prevent repeated downloads
+ * Singleton lazy loader for TensorFlow.js + BlazeFace model.
+ * Keeps ~1.2MB+ of ML runtime out of the initial bundle until an AI-proctored exam starts.
  */
 export async function getBlazeFaceModel(): Promise<blazeface.BlazeFaceModel> {
   if (loadedModel) return loadedModel;
   if (modelLoadingPromise) return modelLoadingPromise;
 
   modelLoadingPromise = (async () => {
+    const [tf, blazefaceMod] = await Promise.all([
+      import('@tensorflow/tfjs'),
+      import('@tensorflow-models/blazeface'),
+    ]);
     await tf.ready();
-    const model = await blazeface.load();
+    const model = await blazefaceMod.load();
     loadedModel = model;
     return model;
   })();
@@ -67,6 +71,7 @@ export class FaceProctorController {
   private intervalMs: number;
   private timerId: number | null = null;
   private isDestroyed = false;
+  private lastStatusKey = '';
 
   // Anomaly tracking counters
   private noFaceConsecutiveTicks = 0;
@@ -131,22 +136,32 @@ export class FaceProctorController {
   private runLoop(model: blazeface.BlazeFaceModel) {
     if (this.isDestroyed) return;
 
-    this.timerId = window.setInterval(async () => {
-      if (this.isDestroyed || !this.video) return;
+    const tick = async () => {
+      if (this.isDestroyed) return;
 
-      // Ensure video is actively playing and has dimensions
-      if (this.video.readyState < 2 || this.video.paused || this.video.ended) {
-        return;
+      if (
+        !document.hidden &&
+        this.video &&
+        this.video.readyState >= 2 &&
+        !this.video.paused &&
+        !this.video.ended
+      ) {
+        try {
+          const predictions = await model.estimateFaces(this.video, false);
+          if (!this.isDestroyed) {
+            this.evaluatePredictions(predictions as any[]);
+          }
+        } catch (err) {
+          console.warn('Face estimation tick error:', err);
+        }
       }
 
-      try {
-        const returnTensors = false;
-        const predictions = await model.estimateFaces(this.video, returnTensors);
-        this.evaluatePredictions(predictions as any[]);
-      } catch (err) {
-        console.warn('Face estimation tick error:', err);
+      if (!this.isDestroyed) {
+        this.timerId = window.setTimeout(tick, this.intervalMs);
       }
-    }, this.intervalMs);
+    };
+
+    this.timerId = window.setTimeout(tick, this.intervalMs);
   }
 
   private evaluatePredictions(predictions: any[]) {
@@ -299,6 +314,9 @@ export class FaceProctorController {
   }
 
   private notifyStatus(status: FaceDetectionStatus) {
+    const key = `${status.isModelLoading}|${status.isModelReady}|${status.facesDetected}|${status.isLookingAway}|${status.statusType}|${status.statusMessage}`;
+    if (key === this.lastStatusKey) return;
+    this.lastStatusKey = key;
     if (this.onStatusChange && !this.isDestroyed) {
       this.onStatusChange(status);
     }
@@ -307,7 +325,7 @@ export class FaceProctorController {
   public destroy() {
     this.isDestroyed = true;
     if (this.timerId !== null) {
-      clearInterval(this.timerId);
+      clearTimeout(this.timerId);
       this.timerId = null;
     }
   }

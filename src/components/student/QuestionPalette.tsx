@@ -17,7 +17,7 @@ interface QuestionPaletteProps {
 
 type PaletteFilter = 'all' | 'answered' | 'unanswered' | 'review';
 
-export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
+export const QuestionPalette: React.FC<QuestionPaletteProps> = React.memo(({
   totalQuestions,
   currentIndex,
   userAnswers,
@@ -95,16 +95,16 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
         {/* Filter Tabs */}
         <Tabs value={filter} onValueChange={(v) => setFilter(v as PaletteFilter)}>
           <TabsList className="grid grid-cols-4 w-full h-8 p-0.5">
-            <TabsTrigger value="all" className="h-7 px-1 text-[10px] sm:text-[11px]">
+            <TabsTrigger value="all" className="h-7 px-1 min-w-0 truncate text-[10px] sm:text-[11px]">
               All ({totalQuestions})
             </TabsTrigger>
-            <TabsTrigger value="answered" className="h-7 px-1 text-[10px] sm:text-[11px]">
+            <TabsTrigger value="answered" className="h-7 px-1 min-w-0 truncate text-[10px] sm:text-[11px]">
               Done ({answeredCount})
             </TabsTrigger>
-            <TabsTrigger value="review" className="h-7 px-1 text-[10px] sm:text-[11px]">
-              Review ({markedCount})
+            <TabsTrigger value="review" className="h-7 px-1 min-w-0 truncate text-[10px] sm:text-[11px]">
+              Flag ({markedCount})
             </TabsTrigger>
-            <TabsTrigger value="unanswered" className="h-7 px-1 text-[10px] sm:text-[11px]">
+            <TabsTrigger value="unanswered" className="h-7 px-1 min-w-0 truncate text-[10px] sm:text-[11px]">
               Left ({unansweredCount})
             </TabsTrigger>
           </TabsList>
@@ -207,4 +207,4 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
       </CardContent>
     </Card>
   );
-};
+});

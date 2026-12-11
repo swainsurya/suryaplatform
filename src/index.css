@@ -4,6 +4,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
+  --breakpoint-xs: 30rem;
   --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -160,10 +161,12 @@ html.dark .vercel-dot-bg {
   background: rgba(115, 115, 115, 0.45);
 }
 
-/* Mobile responsive touch helpers */
-@media (max-width: 640px) {
-  button, input, select, textarea {
-    font-size: 16px;
+/* Mobile responsive touch helpers - keep 16px on text inputs to prevent iOS auto-zoom without breaking compact buttons */
+@layer base {
+  @media (max-width: 640px) {
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+      font-size: 16px;
+    }
   }
 }
 

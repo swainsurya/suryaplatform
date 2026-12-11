@@ -260,7 +260,7 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
       {/* Main 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left: Exam Configuration */}
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           <Card>
             <CardHeader className="py-4 px-5 border-b border-border">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -512,7 +512,7 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
                   Exam Mode &amp; Proctoring
                 </Label>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setEnableAiProctoring(false)}
@@ -605,7 +605,7 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
         </div>
 
         {/* Right: MCQ Builders & Question List */}
-        <div className="lg:col-span-2 space-y-5">
+        <div className="lg:col-span-2 space-y-5 min-w-0">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'manual' | 'text' | 'pdf')}>
             <TabsList className="grid grid-cols-3 w-full h-10">
               <TabsTrigger value="manual" className="h-8 text-xs">
@@ -703,14 +703,14 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
                             return (
                               <div
                                 key={oIdx}
-                                className={`p-2 rounded-md text-[11px] flex items-center gap-1.5 border ${
+                                className={`p-2 rounded-md text-[11px] flex items-start gap-1.5 border ${
                                   isCorrect
                                     ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium border-emerald-500/30'
                                     : 'bg-background text-muted-foreground border-border'
                                 }`}
                               >
-                                <span className="font-mono opacity-70">{String.fromCharCode(65 + oIdx)}.</span>
-                                <span className="truncate">{opt}</span>
+                                <span className="font-mono opacity-70 shrink-0">{String.fromCharCode(65 + oIdx)}.</span>
+                                <span className="break-words min-w-0 flex-1">{opt}</span>
                                 {isCorrect && <Check className="size-3.5 text-emerald-500 ml-auto shrink-0" />}
                               </div>
                             );

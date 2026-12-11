@@ -6,7 +6,7 @@ interface AntiLeakWatermarkProps {
   examCode: string;
 }
 
-export const AntiLeakWatermark: React.FC<AntiLeakWatermarkProps> = ({
+export const AntiLeakWatermark: React.FC<AntiLeakWatermarkProps> = React.memo(({
   studentName,
   studentRollNumber,
   examCode,
@@ -32,4 +32,4 @@ export const AntiLeakWatermark: React.FC<AntiLeakWatermarkProps> = ({
       ))}
     </div>
   );
-};
+});

@@ -305,8 +305,8 @@ export const LiveAttendanceMonitor: React.FC = () => {
 
       {/* Filter & Search */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-          <div className="relative flex-1 min-w-[220px]">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
+          <div className="relative flex-1 w-full sm:min-w-[220px]">
             <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               type="text"
@@ -317,10 +317,10 @@ export const LiveAttendanceMonitor: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2 sm:w-64">
+          <div className="flex items-center gap-2 w-full sm:w-64 min-w-0">
             <Filter className="size-4 text-muted-foreground shrink-0" />
             <Select value={selectedExamId} onValueChange={setSelectedExamId}>
-              <SelectTrigger className="text-xs">
+              <SelectTrigger className="text-xs min-w-0">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -559,25 +559,25 @@ export const LiveAttendanceMonitor: React.FC = () => {
               </DialogHeader>
 
               <div className="space-y-2.5 text-xs sm:text-sm">
-                <div className="flex justify-between py-1.5 border-b border-border">
-                  <span className="text-muted-foreground">Candidate</span>
-                  <span className="font-semibold">{selectedCandidateDetail.studentName}</span>
+                <div className="flex items-center justify-between gap-3 py-1.5 border-b border-border">
+                  <span className="text-muted-foreground shrink-0">Candidate</span>
+                  <span className="font-semibold text-right break-words">{selectedCandidateDetail.studentName}</span>
                 </div>
                 {selectedCandidateDetail.studentRollNumber && (
-                  <div className="flex justify-between py-1.5 border-b border-border">
-                    <span className="text-muted-foreground">Roll Number</span>
-                    <span className="font-mono">{selectedCandidateDetail.studentRollNumber}</span>
+                  <div className="flex items-center justify-between gap-3 py-1.5 border-b border-border">
+                    <span className="text-muted-foreground shrink-0">Roll Number</span>
+                    <span className="font-mono text-right break-all">{selectedCandidateDetail.studentRollNumber}</span>
                   </div>
                 )}
                 {selectedCandidateDetail.studentEmail && (
-                  <div className="flex justify-between py-1.5 border-b border-border">
-                    <span className="text-muted-foreground">Email</span>
-                    <span className="font-mono">{selectedCandidateDetail.studentEmail}</span>
+                  <div className="flex items-center justify-between gap-3 py-1.5 border-b border-border">
+                    <span className="text-muted-foreground shrink-0">Email</span>
+                    <span className="font-mono text-right break-all">{selectedCandidateDetail.studentEmail}</span>
                   </div>
                 )}
-                <div className="flex justify-between py-1.5 border-b border-border">
-                  <span className="text-muted-foreground">Assessment</span>
-                  <span className="font-medium">
+                <div className="flex items-center justify-between gap-3 py-1.5 border-b border-border">
+                  <span className="text-muted-foreground shrink-0">Assessment</span>
+                  <span className="font-medium text-right break-words">
                     {selectedCandidateDetail.examTitle} ({selectedCandidateDetail.examCode})
                   </span>
                 </div>

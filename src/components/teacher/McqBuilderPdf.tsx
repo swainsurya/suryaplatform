@@ -278,7 +278,7 @@ export const McqBuilderPdf: React.FC<McqBuilderPdfProps> = ({ onAddQuestions }) 
                               return (
                                 <div
                                   key={optIdx}
-                                  className={`px-2 py-1 rounded-md text-[11px] truncate border ${
+                                  className={`px-2 py-1.5 rounded-md text-[11px] break-words border ${
                                     isCorrect
                                       ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium border-emerald-500/30'
                                       : 'text-muted-foreground bg-background border-border'
@@ -287,7 +287,7 @@ export const McqBuilderPdf: React.FC<McqBuilderPdfProps> = ({ onAddQuestions }) 
                                   <span className="font-mono mr-1 opacity-70">
                                     {String.fromCharCode(65 + optIdx)}.
                                   </span>
-                                  {opt}
+                                  <span>{opt}</span>
                                 </div>
                               );
                             })}

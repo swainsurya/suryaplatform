@@ -1,8 +1,13 @@
-import * as pdfjsLib from 'pdfjs-dist';
-
-// Configure pdfjs worker for browser
-if (typeof window !== 'undefined') {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version || '4.10.38'}/build/pdf.worker.min.mjs`;
+/**
+ * Lazily loads pdfjs-dist only when a PDF is actually uploaded,
+ * keeping ~450KB+ out of the initial app bundle.
+ */
+async function getPdfJs() {
+  const pdfjsLib = await import('pdfjs-dist');
+  if (typeof window !== 'undefined' && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version || '4.10.38'}/build/pdf.worker.min.mjs`;
+  }
+  return pdfjsLib;
 }
 
 /**
@@ -10,6 +15,7 @@ if (typeof window !== 'undefined') {
  */
 export async function extractTextFromPdf(file: File): Promise<string> {
   try {
+    const pdfjsLib = await getPdfJs();
     const arrayBuffer = await file.arrayBuffer();
     const loadingTask = pdfjsLib.getDocument({
       data: new Uint8Array(arrayBuffer),

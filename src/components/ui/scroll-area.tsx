@@ -15,7 +15,7 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="size-full rounded-[inherit] outline-none"
+        className="size-full max-h-[inherit] rounded-[inherit] outline-none"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>

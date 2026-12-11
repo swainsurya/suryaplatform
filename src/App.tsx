@@ -1,14 +1,34 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Navbar } from './components/common/Navbar';
-import { TeacherLogin } from './components/teacher/TeacherLogin';
-import { TeacherDashboard } from './components/teacher/TeacherDashboard';
 import { StudentHome } from './components/student/StudentHome';
-import { ExamScreen } from './components/student/ExamScreen';
-import { StudentScorecard } from './components/student/StudentScorecard';
 import { useExamStore } from './store/useExamStore';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
-import { Lock, GraduationCap } from 'lucide-react';
+import { Lock, GraduationCap, Loader2 } from 'lucide-react';
+
+const TeacherLogin = lazy(() =>
+  import('./components/teacher/TeacherLogin').then((m) => ({ default: m.TeacherLogin }))
+);
+const TeacherDashboard = lazy(() =>
+  import('./components/teacher/TeacherDashboard').then((m) => ({ default: m.TeacherDashboard }))
+);
+const ExamScreen = lazy(() =>
+  import('./components/student/ExamScreen').then((m) => ({ default: m.ExamScreen }))
+);
+const StudentScorecard = lazy(() =>
+  import('./components/student/StudentScorecard').then((m) => ({ default: m.StudentScorecard }))
+);
+
+function ViewFallback() {
+  return (
+    <div className="flex-1 flex items-center justify-center p-12 text-muted-foreground">
+      <div className="flex items-center gap-2 text-xs font-mono">
+        <Loader2 className="size-4 animate-spin" />
+        <span>Loading view...</span>
+      </div>
+    </div>
+  );
+}
 
 export function App() {
   const {
@@ -60,46 +80,48 @@ export function App() {
 
         {/* Main Content Area */}
         <main className="flex-1 flex flex-col">
-          {/* Case 1: Student is currently in an active exam */}
-          {activeTestSession ? (
-            <ExamScreen
-              exam={activeTestSession.exam}
-              studentName={activeTestSession.studentName}
-              studentRollNumber={activeTestSession.studentRollNumber}
-              studentEmail={activeTestSession.studentEmail}
-              onFinishExam={finishExam}
-              onCancel={exitToHome}
-            />
-          ) : activeScorecard ? (
-            /* Case 2: Student just finished and is viewing their scorecard */
-            <StudentScorecard
-              submission={activeScorecard.submission}
-              exam={activeScorecard.exam}
-              onGoHome={exitToHome}
-            />
-          ) : currentView === 'teacher' ? (
-            /* Case 3: Teacher Portal - strictly guarded */
-            isTeacherAuth ? (
-              <TeacherDashboard
-                exams={exams}
-                submissions={submissions}
-                onRefreshData={syncLiveSessions}
-                onStudentPortalPreview={handleTestRunFromTeacher}
+          <Suspense fallback={<ViewFallback />}>
+            {/* Case 1: Student is currently in an active exam */}
+            {activeTestSession ? (
+              <ExamScreen
+                exam={activeTestSession.exam}
+                studentName={activeTestSession.studentName}
+                studentRollNumber={activeTestSession.studentRollNumber}
+                studentEmail={activeTestSession.studentEmail}
+                onFinishExam={finishExam}
+                onCancel={exitToHome}
               />
+            ) : activeScorecard ? (
+              /* Case 2: Student just finished and is viewing their scorecard */
+              <StudentScorecard
+                submission={activeScorecard.submission}
+                exam={activeScorecard.exam}
+                onGoHome={exitToHome}
+              />
+            ) : currentView === 'teacher' ? (
+              /* Case 3: Teacher Portal - strictly guarded */
+              isTeacherAuth ? (
+                <TeacherDashboard
+                  exams={exams}
+                  submissions={submissions}
+                  onRefreshData={syncLiveSessions}
+                  onStudentPortalPreview={handleTestRunFromTeacher}
+                />
+              ) : (
+                <TeacherLogin
+                  onSuccess={loginTeacher}
+                  onGoToStudent={() => setCurrentView('student')}
+                />
+              )
             ) : (
-              <TeacherLogin
-                onSuccess={loginTeacher}
-                onGoToStudent={() => setCurrentView('student')}
+              /* Case 4: Student Portal Home */
+              <StudentHome
+                exams={exams}
+                initialExamCode={urlExamCode}
+                onStartExam={startExam}
               />
-            )
-          ) : (
-            /* Case 4: Student Portal Home */
-            <StudentHome
-              exams={exams}
-              initialExamCode={urlExamCode}
-              onStartExam={startExam}
-            />
-          )}
+            )}
+          </Suspense>
         </main>
 
         {/* Vercel-style Minimal Footer */}

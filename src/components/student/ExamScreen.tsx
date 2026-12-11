@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
 import { 
-  Clock, 
   Bookmark, 
   ChevronLeft, 
   ChevronRight, 
@@ -63,9 +62,13 @@ import { Kbd } from '@/components/ui/kbd';
 import { Separator } from '@/components/ui/separator';
 import { Exam, SanitizedQuestion, ProctoringViolation } from '../../types/exam';
 import { QuestionPalette } from './QuestionPalette';
+import { ExamTimer } from './ExamTimer';
 import { useExamStore } from '../../store/useExamStore';
-import { AiProctorBadge } from './AiProctorBadge';
 import { AntiLeakWatermark } from './AntiLeakWatermark';
+
+const AiProctorBadge = lazy(() =>
+  import('./AiProctorBadge').then((m) => ({ default: m.AiProctorBadge }))
+);
 import { playGazeWarningChime, playViolationBeep } from '../../services/proctorAudioAlert';
 import { isMobileDevice } from '../../services/deviceUtils';
 import { shuffleArray, cleanQuestionStatement } from '../../services/examUtils';
@@ -128,16 +131,9 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
   // Total duration in seconds decided by teacher
   const totalDurationSeconds = Math.max(60, exam.durationMinutes * 60);
 
-  // Remaining time computed accurately from absolute timestamp across refreshes
-  const calculateInitialRemaining = (): number => {
-    if (activeTestSession?.examEndTime) {
-      const msLeft = activeTestSession.examEndTime - Date.now();
-      return Math.max(0, Math.round(msLeft / 1000));
-    }
-    return totalDurationSeconds;
-  };
-
-  const [secondsRemaining, setSecondsRemaining] = useState<number>(calculateInitialRemaining);
+  const initialRemainingSeconds = activeTestSession?.examEndTime
+    ? Math.max(0, Math.round((activeTestSession.examEndTime - Date.now()) / 1000))
+    : totalDurationSeconds;
 
   // Restore current question index, user answers, and review marks across refreshes
   const [currentIndex, setCurrentIndex] = useState<number>(() => {
@@ -215,13 +211,9 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
     userAnswersRef.current = userAnswers;
   }, [userAnswers]);
 
-  const secondsRemainingRef = useRef(secondsRemaining);
+  const secondsRemainingRef = useRef(initialRemainingSeconds);
   const currentIndexRef = useRef(currentIndex);
   const markedForReviewRef = useRef(markedForReview);
-
-  useEffect(() => {
-    secondsRemainingRef.current = secondsRemaining;
-  }, [secondsRemaining]);
 
   useEffect(() => {
     currentIndexRef.current = currentIndex;
@@ -496,38 +488,6 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
     }
   }, [liveSessions, activeTestSession?.sessionId, handleFinalSubmit]);
 
-  // Countdown Timer tied to absolute examEndTime
-  useEffect(() => {
-    const timerInterval = setInterval(() => {
-      if (activeTestSession?.examEndTime) {
-        const msLeft = activeTestSession.examEndTime - Date.now();
-        const secsLeft = Math.round(msLeft / 1000);
-        if (secsLeft <= 0) {
-          clearInterval(timerInterval);
-          setSecondsRemaining(0);
-          if (!submittedRef.current) {
-            handleFinalSubmit();
-          }
-          return;
-        }
-        setSecondsRemaining(secsLeft);
-      } else {
-        setSecondsRemaining((prev) => {
-          if (prev <= 1) {
-            clearInterval(timerInterval);
-            if (!submittedRef.current) {
-              handleFinalSubmit();
-            }
-            return 0;
-          }
-          return prev - 1;
-        });
-      }
-    }, 1000);
-
-    return () => clearInterval(timerInterval);
-  }, [activeTestSession?.examEndTime, handleFinalSubmit]);
-
   const wipeClipboard = useCallback(() => {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -749,19 +709,6 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
     };
   }, []);
 
-  // Format timer
-  const formatTimer = (totalSecs: number) => {
-    const hrs = Math.floor(totalSecs / 3600);
-    const mins = Math.floor((totalSecs % 3600) / 60);
-    const secs = totalSecs % 60;
-    const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
-
-    if (hrs > 0) {
-      return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-    }
-    return `${pad(mins)}:${pad(secs)}`;
-  };
-
   const triggerSavePulse = () => {
     setSavedPulse(true);
     setTimeout(() => setSavedPulse(false), 900);
@@ -961,9 +908,6 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
     return 'text-xs sm:text-sm';
   };
 
-  // Timer alert colors
-  const isTimeUrgent = secondsRemaining < 120; // under 2 mins
-  const isTimeWarning = secondsRemaining < 300 && !isTimeUrgent; // under 5 mins
   const answeredCount = Object.keys(userAnswers).length;
   const completionPercent = orderedQuestions.length > 0 ? Math.round((answeredCount / orderedQuestions.length) * 100) : 0;
   const currentEliminated = currentQuestion ? (eliminatedOptions[currentQuestion.id] || []) : [];
@@ -979,7 +923,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
             }
           : undefined
       }
-      className="min-h-screen bg-background text-foreground flex flex-col transition-colors duration-200 exam-security-protected select-none relative"
+      className="min-h-screen overflow-x-clip bg-background text-foreground flex flex-col transition-colors duration-200 exam-security-protected select-none relative"
     >
       {/* Background Anti-Leak Identification Watermark */}
       {isProctored && (
@@ -992,10 +936,10 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
 
       {/* Vercel-style Sticky Exam Header */}
       <header className="sticky top-0 z-30 bg-background/85 backdrop-blur-md border-b border-border transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between gap-2.5">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between gap-2">
           {/* Left: Exam Identity */}
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Badge variant="outline" className="font-mono text-[10px] sm:text-xs rounded-md shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+            <Badge variant="outline" className="font-mono text-[10px] sm:text-xs rounded-md shrink-0 max-w-[88px] sm:max-w-none truncate">
               {exam.code}
             </Badge>
             <Badge
@@ -1025,20 +969,15 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
           </div>
 
           {/* Right Action Cluster */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
-            {/* Countdown Timer */}
-            <div
-              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md border font-mono font-semibold text-xs sm:text-sm tabular-nums transition-colors ${
-                isTimeUrgent
-                  ? 'bg-red-500/10 border-red-500/40 text-red-600 dark:text-red-400 animate-pulse'
-                  : isTimeWarning
-                  ? 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                  : 'bg-primary text-primary-foreground border-transparent'
-              }`}
-            >
-              <Clock className="size-3.5 sm:size-4" />
-              <span>{formatTimer(secondsRemaining)}</span>
-            </div>
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto">
+            {/* Isolated 1-second Countdown Timer (prevents full ExamScreen re-renders) */}
+            <ExamTimer
+              examEndTime={activeTestSession?.examEndTime}
+              totalDurationSeconds={totalDurationSeconds}
+              secondsRemainingRef={secondsRemainingRef}
+              isSubmittedRef={submittedRef}
+              onExpire={handleFinalSubmit}
+            />
 
             {/* Mobile Controls */}
             <div className="flex sm:hidden items-center gap-1">
@@ -1149,11 +1088,11 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               variant="success"
               size="sm"
               onClick={() => setShowSubmitModal(true)}
-              className="h-8 font-semibold text-xs"
+              className="h-8 px-2.5 sm:px-3 font-semibold text-[11px] sm:text-xs"
               title="Submit Exam & View Final Scorecard"
             >
               <Send className="size-3.5" />
-              <span>Submit</span>
+              <span className="hidden xs:inline">Submit</span>
             </Button>
           </div>
         </div>
@@ -1241,10 +1180,10 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
 
         {/* Question Carousel Strip */}
         <div className="bg-secondary/50 border-t border-border py-1.5 px-2.5 sm:px-6">
-          <div className="max-w-7xl mx-auto flex items-center gap-2">
+          <div className="max-w-7xl mx-auto flex items-center gap-2 min-w-0">
             <div
               ref={stripScrollRef}
-              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5 flex-1 scroll-smooth"
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5 flex-1 min-w-0 scroll-smooth"
             >
               {orderedQuestions.map((q, idx) => {
                 const isCurrent = currentIndex === idx;
@@ -1355,9 +1294,9 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
         className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 pb-28 lg:pb-8"
       >
         {/* Left 2 Cols: Question Card */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="lg:col-span-2 space-y-4 min-w-0">
           {currentQuestion && (
-            <Card className="min-h-[440px] sm:min-h-[500px] justify-between relative overflow-hidden p-4 sm:p-7">
+            <Card className="min-h-[340px] sm:min-h-[480px] justify-between relative overflow-hidden p-4 sm:p-7">
               {/* Looking Away Obfuscation Overlay */}
               {isProctored && isLookingAway && !isTerminatedByProctor && !isPrivacyShieldActive && (
                 <div className="absolute inset-0 z-20 backdrop-blur-md bg-black/85 flex flex-col items-center justify-center p-6 text-center select-none animate-in fade-in-0 duration-200">
@@ -1487,7 +1426,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
                           </div>
 
                           <span
-                            className={`leading-snug flex-1 ${getOptionFontSizeClass()} ${
+                            className={`leading-snug flex-1 min-w-0 break-words ${getOptionFontSizeClass()} ${
                               isSelected
                                 ? 'font-semibold text-foreground'
                                 : isEliminated
@@ -1592,7 +1531,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
       </main>
 
       {/* Mobile Sticky Bottom Action Bar */}
-      <footer className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-background/90 backdrop-blur-md border-t border-border p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+      <footer className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-background/90 backdrop-blur-md border-t border-border p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="max-w-md mx-auto flex items-center justify-between gap-1.5">
           <Button
             type="button"
@@ -1600,7 +1539,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
             size="sm"
             disabled={currentIndex === 0}
             onClick={() => handleNavigateQuestion(currentIndex - 1)}
-            className="flex-1"
+            className="flex-1 min-w-0 px-2"
           >
             <ChevronLeft className="size-4" />
             <span>Prev</span>
@@ -1611,11 +1550,11 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
             variant={currentQuestion && markedForReview.has(currentQuestion.id) ? 'outline' : 'secondary'}
             size="sm"
             onClick={handleToggleMarkForReview}
-            className={
+            className={`px-2.5 shrink-0 ${
               currentQuestion && markedForReview.has(currentQuestion.id)
                 ? 'border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-300'
                 : ''
-            }
+            }`}
           >
             <Bookmark
               className={`size-3.5 ${
@@ -1631,7 +1570,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               variant="outline"
               size="icon-sm"
               onClick={handleClearResponse}
-              className="text-red-500 border-red-500/25"
+              className="text-red-500 border-red-500/25 shrink-0"
               title="Clear choice"
             >
               <RotateCcw className="size-3.5" />
@@ -1643,7 +1582,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
             variant="secondary"
             size="sm"
             onClick={() => setShowMobilePalette(true)}
-            className="font-mono"
+            className="font-mono px-2.5 shrink-0"
           >
             <Layers className="size-3.5" />
             <span>
@@ -1656,7 +1595,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               type="button"
               size="sm"
               onClick={() => handleNavigateQuestion(currentIndex + 1)}
-              className="flex-1"
+              className="flex-1 min-w-0 px-2"
             >
               <span>Next</span>
               <ChevronRight className="size-4" />
@@ -1667,7 +1606,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               variant="success"
               size="sm"
               onClick={() => setShowSubmitModal(true)}
-              className="flex-1"
+              className="flex-1 min-w-0 px-2"
             >
               <Send className="size-3.5" />
               <span>Submit</span>
@@ -1964,13 +1903,15 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
 
       {/* AI Computer Vision Live Proctoring Floating Feed */}
       {isProctored && (
-        <AiProctorBadge
-          onViolation={handleProctorViolation}
-          maxViolationsAllowed={maxViolationsAllowed}
-          totalViolations={violations.length}
-          isExamTerminated={isTerminatedByProctor}
-          onGazeShiftChange={handleGazeShift}
-        />
+        <Suspense fallback={null}>
+          <AiProctorBadge
+            onViolation={handleProctorViolation}
+            maxViolationsAllowed={maxViolationsAllowed}
+            totalViolations={violations.length}
+            isExamTerminated={isTerminatedByProctor}
+            onGazeShiftChange={handleGazeShift}
+          />
+        </Suspense>
       )}
 
       {/* AI Proctoring Auto-Termination Overlay */}

@@ -286,8 +286,8 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
           : undefined
       }
       className={`fixed ${
-        position ? '' : 'bottom-16 sm:bottom-5 right-3 sm:right-5'
-      } z-40 w-48 sm:w-56 select-none touch-none animate-in fade-in-0 zoom-in-95 duration-200 ${
+        position ? '' : 'bottom-[4.5rem] sm:bottom-5 right-2.5 sm:right-5'
+      } z-40 w-36 sm:w-52 md:w-56 select-none touch-none animate-in fade-in-0 zoom-in-95 duration-200 ${
         isDragging ? 'cursor-grabbing scale-[1.02]' : 'cursor-grab'
       }`}
     >

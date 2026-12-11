@@ -60,7 +60,7 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
       <Dialog open onOpenChange={(o) => !o && onClose()}>
         <DialogContent className="sm:max-w-3xl p-0 overflow-hidden gap-0">
           {/* Header */}
-          <div className="no-print p-5 bg-zinc-950 text-zinc-50 border-b border-zinc-800 flex items-center justify-between gap-3 pr-12">
+          <div className="no-print p-4 sm:p-5 bg-zinc-950 text-zinc-50 border-b border-zinc-800 flex items-center justify-between gap-2 sm:gap-3 pr-11 sm:pr-12">
             <div className="flex items-center gap-3 min-w-0">
               <div className="size-9 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
                 <FileCheck2 className="size-5" />
@@ -277,7 +277,7 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
                                   {violation.timestamp}
                                 </span>
                               </div>
-                              <p className="text-xs text-foreground mt-0.5 leading-tight truncate">
+                              <p className="text-xs text-foreground mt-0.5 leading-snug break-words">
                                 {violation.message}
                               </p>
                             </div>
@@ -392,14 +392,14 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
                                       : 'border-border bg-background text-muted-foreground'
                                   }`}
                                 >
-                                  <div className="flex items-center gap-1.5 min-w-0">
+                                  <div className="flex items-start gap-1.5 min-w-0 flex-1">
                                     <span className="font-mono font-semibold opacity-70 shrink-0">
                                       {String.fromCharCode(65 + optIdx)}.
                                     </span>
-                                    <span className="truncate">{opt}</span>
+                                    <span className="break-words min-w-0">{opt}</span>
                                   </div>
 
-                                  <div className="flex items-center gap-1 shrink-0">
+                                  <div className="flex items-center flex-wrap justify-end gap-1 shrink-0">
                                     {wasChosenByStudent && (
                                       <Badge variant="secondary" className="text-[9px] rounded-sm px-1.5 py-0">
                                         Picked

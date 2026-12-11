@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import {
   ArrowRight,
   AlertCircle,
@@ -17,7 +17,10 @@ import {
 } from 'lucide-react';
 import { Exam } from '../../types/exam';
 import { useExamStore } from '../../store/useExamStore';
-import { WelcomeInstructionScreen } from './WelcomeInstructionScreen';
+
+const WelcomeInstructionScreen = lazy(() =>
+  import('./WelcomeInstructionScreen').then((m) => ({ default: m.WelcomeInstructionScreen }))
+);
 import { getExamAttemptInfo, getExamScheduleInfo } from '../../services/examUtils';
 import { isExamAttemptedOnDevice, getDeviceExamAttempt } from '../../services/storage';
 import { normalizeExamCode } from '../../services/firebase';
@@ -147,16 +150,25 @@ export const StudentHome: React.FC<StudentHomeProps> = ({
 
   if (instructionExam && candidateDetails) {
     return (
-      <WelcomeInstructionScreen
-        exam={instructionExam}
-        candidateDetails={candidateDetails}
-        onProceedToExam={(finalDetails) => {
-          onStartExam(instructionExam, finalDetails);
-        }}
-        onCancel={() => {
-          setInstructionExam(null);
-        }}
-      />
+      <Suspense
+        fallback={
+          <div className="flex-1 flex items-center justify-center p-12 text-xs font-mono text-muted-foreground gap-2">
+            <Loader2 className="size-4 animate-spin" />
+            <span>Preparing exam briefing...</span>
+          </div>
+        }
+      >
+        <WelcomeInstructionScreen
+          exam={instructionExam}
+          candidateDetails={candidateDetails}
+          onProceedToExam={(finalDetails) => {
+            onStartExam(instructionExam, finalDetails);
+          }}
+          onCancel={() => {
+            setInstructionExam(null);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -220,8 +232,8 @@ export const StudentHome: React.FC<StudentHomeProps> = ({
                   const attemptInfo = getExamAttemptInfo(matchedExam, submissions);
                   return (
                     <div className="p-3.5 rounded-lg bg-secondary/70 border border-border text-xs space-y-2.5 animate-in fade-in-0 zoom-in-95 duration-200">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-foreground flex items-center gap-1.5 truncate">
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <span className="font-semibold text-foreground flex items-center gap-1.5 min-w-0 flex-1">
                           <ShieldCheck className="size-4 text-emerald-500 shrink-0" />
                           <span className="truncate">{matchedExam.title}</span>
                         </span>
@@ -353,7 +365,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label htmlFor="student-roll-input" className="text-[11px]">
                       Roll / ID (Optional)

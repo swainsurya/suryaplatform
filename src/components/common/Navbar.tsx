@@ -62,7 +62,7 @@ export const Navbar: React.FC = () => {
             <span className="font-semibold text-sm sm:text-base tracking-tight text-foreground truncate">
               SuryaPlatform
             </span>
-            <Badge variant="secondary" className="hidden xs:inline-flex font-mono text-[10px] rounded-md px-1.5 py-0">
+            <Badge variant="secondary" className="hidden sm:inline-flex font-mono text-[10px] rounded-md px-1.5 py-0">
               Exam Suite
             </Badge>
           </div>
@@ -106,13 +106,13 @@ export const Navbar: React.FC = () => {
                 onValueChange={(val) => setCurrentView(val as 'student' | 'teacher')}
               >
                 <TabsList className="h-8 p-0.5">
-                  <TabsTrigger value="student" className="h-7 px-2 sm:px-2.5 text-xs">
+                  <TabsTrigger value="student" className="h-7 px-2 sm:px-2.5 text-xs" title="Student View">
                     <BookOpen className="size-3.5" />
-                    <span className="hidden xs:inline">Student</span>
+                    <span className="hidden sm:inline">Student</span>
                   </TabsTrigger>
-                  <TabsTrigger value="teacher" className="h-7 px-2 sm:px-2.5 text-xs">
+                  <TabsTrigger value="teacher" className="h-7 px-2 sm:px-2.5 text-xs" title="Teacher View">
                     <ShieldCheck className="size-3.5" />
-                    <span className="hidden xs:inline">Teacher</span>
+                    <span className="hidden sm:inline">Teacher</span>
                     <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   </TabsTrigger>
                 </TabsList>

@@ -433,8 +433,8 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
       {/* Mandatory Camera & Mic System Check Card */}
       {isProctored && (
         <Card>
-          <CardHeader className="py-4 px-5 flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-            <div className="flex items-center gap-3">
+          <CardHeader className="py-4 px-5 flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <div
                 className={`size-9 rounded-lg border flex items-center justify-center shrink-0 ${
                   cameraStatus === 'granted'
@@ -446,12 +446,12 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
               >
                 <Camera className="size-4" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <CardTitle className="text-sm flex items-center gap-1.5">
                   <span>Webcam &amp; AI Proctor Verification</span>
                   <span className="text-red-500">*</span>
                 </CardTitle>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
                   Camera access is required for AI facial tracking, gaze shift detection, and voice monitoring.
                 </p>
               </div>
@@ -476,7 +476,7 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
           <CardContent className="px-5 pb-5">
             {cameraStatus === 'granted' ? (
               <div className="flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-lg bg-secondary/70 border border-border animate-in fade-in-0 duration-200">
-                <div className="relative w-40 h-30 bg-black rounded-md overflow-hidden shrink-0 border border-emerald-500/40">
+                <div className="relative w-full max-w-[200px] sm:w-44 aspect-[4/3] bg-black rounded-md overflow-hidden shrink-0 border border-emerald-500/40">
                   <video
                     ref={previewVideoRef}
                     autoPlay

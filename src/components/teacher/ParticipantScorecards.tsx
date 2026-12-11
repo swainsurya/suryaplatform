@@ -223,10 +223,10 @@ export const ParticipantScorecards: React.FC<ParticipantScorecardsProps> = ({
               />
             </div>
 
-            <div className="flex items-center gap-2 sm:w-64">
+            <div className="flex items-center gap-2 w-full sm:w-64 min-w-0">
               <Filter className="size-4 text-muted-foreground shrink-0" />
               <Select value={selectedExamId} onValueChange={setSelectedExamId}>
-                <SelectTrigger className="text-xs">
+                <SelectTrigger className="text-xs min-w-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -468,15 +468,15 @@ export const ParticipantScorecards: React.FC<ParticipantScorecardsProps> = ({
                 <TableBody>
                   {filteredSubmissions.map((sub) => (
                     <TableRow key={sub.id} className="text-xs">
-                      <TableCell>
-                        <div className="font-semibold text-foreground">{sub.studentName}</div>
+                      <TableCell className="whitespace-normal max-w-[180px]">
+                        <div className="font-semibold text-foreground break-words">{sub.studentName}</div>
                         <div className="text-[11px] text-muted-foreground font-mono">
                           {sub.studentRollNumber || 'No ID'}
                         </div>
                       </TableCell>
 
-                      <TableCell>
-                        <div className="font-medium text-foreground">{sub.examTitle}</div>
+                      <TableCell className="whitespace-normal max-w-[220px]">
+                        <div className="font-medium text-foreground break-words">{sub.examTitle}</div>
                         <Badge variant="outline" className="font-mono text-[10px] rounded-md mt-0.5">
                           {sub.examCode}
                         </Badge>
