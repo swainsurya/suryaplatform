@@ -1,7 +1,9 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Navbar } from './components/common/Navbar';
+import { NetworkStatusBanner } from './components/common/NetworkStatusBanner';
 import { StudentHome } from './components/student/StudentHome';
 import { useExamStore } from './store/useExamStore';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { Lock, GraduationCap, Loader2 } from 'lucide-react';
@@ -48,6 +50,7 @@ export function App() {
     exitToHome,
     syncLiveSessions,
   } = useExamStore();
+  const { isOnline } = useOnlineStatus();
 
   // Initialize store and check URL parameters on initial mount
   useEffect(() => {
@@ -75,6 +78,9 @@ export function App() {
   return (
     <TooltipProvider delayDuration={150}>
       <div className="min-h-screen bg-background text-foreground flex flex-col font-sans selection:bg-primary selection:text-primary-foreground transition-colors duration-200">
+        {/* Global Offline / Reconnected Banner */}
+        <NetworkStatusBanner />
+
         {/* Global Navigation Bar (Hidden while taking an exam) */}
         {!activeTestSession && <Navbar />}
 
@@ -141,8 +147,14 @@ export function App() {
 
               <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] sm:text-xs">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Real-Time Sync</span>
+                  <span
+                    className={`size-1.5 rounded-full ${
+                      isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-destructive'
+                    }`}
+                  />
+                  <span className={isOnline ? undefined : 'text-destructive font-medium'}>
+                    {isOnline ? 'Real-Time Sync' : 'Offline'}
+                  </span>
                 </span>
                 <span className="text-border">•</span>
                 <span>Automated Timer</span>
