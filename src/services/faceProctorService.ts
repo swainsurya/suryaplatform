@@ -138,6 +138,7 @@ export class FaceProctorController {
 
     const tick = async () => {
       if (this.isDestroyed) return;
+      let nextDelay = this.intervalMs;
 
       if (
         !document.hidden &&
@@ -147,7 +148,13 @@ export class FaceProctorController {
         !this.video.ended
       ) {
         try {
+          const t0 = performance.now();
           const predictions = await model.estimateFaces(this.video, false);
+          const elapsed = performance.now() - t0;
+          // Adaptive backoff on low-end devices so inference never starves the UI thread
+          if (elapsed > 300) {
+            nextDelay = Math.max(this.intervalMs, Math.min(5000, Math.round(elapsed * 3)));
+          }
           if (!this.isDestroyed) {
             this.evaluatePredictions(predictions as any[]);
           }
@@ -157,7 +164,7 @@ export class FaceProctorController {
       }
 
       if (!this.isDestroyed) {
-        this.timerId = window.setTimeout(tick, this.intervalMs);
+        this.timerId = window.setTimeout(tick, nextDelay);
       }
     };
 

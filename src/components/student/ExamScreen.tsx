@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
   Bookmark, 
   ChevronLeft, 
@@ -99,15 +99,16 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
   studentRollNumber,
   onFinishExam,
 }) => {
-  const { 
-    exams, 
-    activeTestSession, 
-    updateExamProgress, 
-    theme, 
-    toggleTheme,
-    sendLiveHeartbeat,
-    liveSessions
-  } = useExamStore();
+  const activeTestSession = useExamStore((s) => s.activeTestSession);
+  const updateExamProgress = useExamStore((s) => s.updateExamProgress);
+  const theme = useExamStore((s) => s.theme);
+  const toggleTheme = useExamStore((s) => s.toggleTheme);
+  const sendLiveHeartbeat = useExamStore((s) => s.sendLiveHeartbeat);
+  const isTerminatedByTeacher = useExamStore((s) => {
+    const sid = s.activeTestSession?.sessionId;
+    if (!sid) return false;
+    return Boolean(s.liveSessions.find((ls) => ls.sessionId === sid)?.isTerminatedByTeacher);
+  });
 
   // Active question list restored from session so questions & order NEVER change on refresh
   const [orderedQuestions] = useState<SanitizedQuestion[]>(() => {
@@ -382,7 +383,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
   }, [isMobile, isProctored, handleProctorViolation]);
 
   const currentQuestion = orderedQuestions[currentIndex];
-  const questionIds = orderedQuestions.map(q => q.id);
+  const questionIds = useMemo(() => orderedQuestions.map((q) => q.id), [orderedQuestions]);
 
   // Monitor in real-time whether the teacher ends this exam from the teacher panel
   useEffect(() => {
@@ -416,7 +417,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
       clearInterval(checkInterval);
       window.removeEventListener('storage', handleStorage);
     };
-  }, [exams, exam.id, exam.code, endedByTeacherNotice, handleFinalSubmit]);
+  }, [exam.id, exam.code, endedByTeacherNotice, handleFinalSubmit]);
 
   // Warn student if they accidentally attempt to reload or close the tab
   useEffect(() => {
@@ -474,11 +475,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
   // Check if candidate was terminated/disqualified by teacher in real time
   useEffect(() => {
     if (submittedRef.current || isTerminatedRef.current) return;
-    const currentSessionId = activeTestSession?.sessionId;
-    if (!currentSessionId) return;
-
-    const matched = liveSessions.find((s) => s.sessionId === currentSessionId);
-    if (matched?.isTerminatedByTeacher) {
+    if (isTerminatedByTeacher) {
       isTerminatedRef.current = true;
       setIsTerminatedByProctor(true);
       setTerminationReason('Exam instructor has disqualified and terminated your live session in real time.');
@@ -486,7 +483,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
         handleFinalSubmit(false, true, 'Disqualified and terminated by exam instructor in real time.');
       }, 1500);
     }
-  }, [liveSessions, activeTestSession?.sessionId, handleFinalSubmit]);
+  }, [isTerminatedByTeacher, handleFinalSubmit]);
 
   const wipeClipboard = useCallback(() => {
     try {
@@ -935,7 +932,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
       )}
 
       {/* Vercel-style Sticky Exam Header */}
-      <header className="sticky top-0 z-30 bg-background/85 backdrop-blur-md border-b border-border transition-colors">
+      <header className="sticky top-0 z-30 bg-background/95 border-b border-border transition-colors">
         <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between gap-2">
           {/* Left: Exam Identity */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
@@ -1099,7 +1096,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
 
         {/* Mobile Tools Dropdown */}
         {showMobileTools && (
-          <div className="sm:hidden border-t border-border bg-background/95 backdrop-blur-md px-3 py-3 space-y-2.5 animate-in fade-in-0 slide-in-from-top-1 duration-150">
+          <div className="sm:hidden border-t border-border bg-background/95 px-3 py-3 space-y-2.5 animate-in fade-in-0 slide-in-from-top-1 duration-150">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
                 Exam Preferences &amp; Tools
@@ -1531,7 +1528,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
       </main>
 
       {/* Mobile Sticky Bottom Action Bar */}
-      <footer className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-background/90 backdrop-blur-md border-t border-border p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <footer className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-background/95 border-t border-border p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="max-w-md mx-auto flex items-center justify-between gap-1.5">
           <Button
             type="button"
