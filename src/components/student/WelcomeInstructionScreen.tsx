@@ -74,6 +74,7 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
 
   // Camera Permission & System Check State
   const isProctored = exam.enableAiProctoring === true;
+  const isAudioProctored = isProctored && (exam.enableAudioProctoring ?? true);
   const [cameraStatus, setCameraStatus] = useState<'pending' | 'checking' | 'granted' | 'denied'>('pending');
   const [micGranted, setMicGranted] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string>('');
@@ -87,18 +88,30 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
     setCameraError('');
     try {
       let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: 'user',
-            width: { ideal: 320 },
-            height: { ideal: 240 },
-          },
-          audio: true,
-        });
-        setMicGranted(stream.getAudioTracks().length > 0);
-      } catch {
-        // Fallback to video-only if microphone is unavailable or denied
+      if (isAudioProctored) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: 'user',
+              width: { ideal: 320 },
+              height: { ideal: 240 },
+            },
+            audio: true,
+          });
+          setMicGranted(stream.getAudioTracks().length > 0);
+        } catch {
+          // Fallback to video-only if microphone is unavailable or denied
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: 'user',
+              width: { ideal: 320 },
+              height: { ideal: 240 },
+            },
+            audio: false,
+          });
+          setMicGranted(false);
+        }
+      } else {
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: 'user',
@@ -529,7 +542,9 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
             ) : (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-lg bg-secondary/70 border border-border">
                 <p className="text-xs text-muted-foreground">
-                  Prompt your browser for camera &amp; microphone permission to verify your hardware feed before launching.
+                  {isAudioProctored
+                    ? 'Prompt your browser for camera & microphone permission to verify your hardware feed before launching.'
+                    : 'Prompt your browser for camera permission to verify your video feed before launching.'}
                 </p>
                 <Button
                   type="button"
@@ -739,7 +754,15 @@ export const WelcomeInstructionScreen: React.FC<WelcomeInstructionScreenProps> =
                 <li className="flex items-start gap-2.5">
                   <span className="size-1.5 rounded-full bg-foreground mt-1.5 shrink-0" />
                   <span>
-                    <strong className="text-foreground">AI Camera, Gaze &amp; Audio Proctoring:</strong> Monitors missing faces, multiple people, gaze shifts, and sustained voices. Exceeding {exam.maxViolationsAllowed ?? 3} violations automatically terminates your exam.
+                    <strong className="text-foreground">
+                      {isAudioProctored
+                        ? 'AI Camera, Gaze & Audio Proctoring:'
+                        : 'AI Camera & Gaze Proctoring:'}
+                    </strong>{' '}
+                    {isAudioProctored
+                      ? 'Monitors missing faces, multiple people, gaze shifts, and sustained voices.'
+                      : 'Monitors missing faces, multiple people, and gaze shifts.'}{' '}
+                    Exceeding {exam.maxViolationsAllowed ?? 3} violations automatically terminates your exam.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">

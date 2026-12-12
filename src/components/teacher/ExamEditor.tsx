@@ -16,6 +16,8 @@ import {
   Calendar,
   Users,
   Loader2,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { Exam, Question } from '../../types/exam';
 import { McqBuilderManual } from './McqBuilderManual';
@@ -88,6 +90,11 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
   );
   const [enableAiProctoring, setEnableAiProctoring] = useState<boolean>(
     initialExam ? Boolean(initialExam.enableAiProctoring) : false
+  );
+  const [enableAudioProctoring, setEnableAudioProctoring] = useState<boolean>(
+    initialExam?.enableAudioProctoring !== undefined
+      ? Boolean(initialExam.enableAudioProctoring)
+      : true
   );
   const [maxViolationsAllowed, setMaxViolationsAllowed] = useState<number>(
     initialExam?.maxViolationsAllowed ?? 3
@@ -173,6 +180,7 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
       negativeMarking: Number(negativeMarking),
       shuffleQuestions,
       enableAiProctoring,
+      enableAudioProctoring: enableAiProctoring ? enableAudioProctoring : false,
       maxViolationsAllowed: Number(maxViolationsAllowed),
       startTime: startTime ? new Date(startTime).toISOString() : undefined,
       endTime: endTime ? new Date(endTime).toISOString() : undefined,
@@ -213,10 +221,15 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
               <ArrowLeft className="size-4" />
             </Button>
             <div>
-              <h2 className="text-base sm:text-lg font-semibold tracking-tight">
-                {initialExam ? 'Edit Exam' : 'Create New Exam'}
-              </h2>
-              <p className="text-xs text-muted-foreground">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+                  {initialExam ? 'Edit Exam' : 'Create New Exam'}
+                </h2>
+                <Badge variant="secondary" className="font-mono text-[10px] rounded-md">
+                  {questions.length} Qs · {totalCalculatedMarks} Pts · {durationMinutes}m
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Configure assessment settings &amp; build MCQs via Form, Text, or PDF
               </p>
             </div>
@@ -548,29 +561,56 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
                       {enableAiProctoring && <span className="size-2 rounded-full bg-emerald-500" />}
                     </div>
                     <p className="text-[10px] text-muted-foreground leading-snug">
-                      Webcam, audio &amp; tab lock.
+                      Webcam, tab lock &amp; optional audio.
                     </p>
                   </button>
                 </div>
 
                 {enableAiProctoring && (
-                  <div className="p-3 rounded-lg bg-secondary/70 border border-border space-y-1.5 animate-in fade-in-0 duration-150">
-                    <Label className="text-[11px]">Auto-Terminate After Strikes</Label>
-                    <Select
-                      value={String(maxViolationsAllowed)}
-                      onValueChange={(val) => setMaxViolationsAllowed(Number(val))}
-                    >
-                      <SelectTrigger className="h-8 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1">1 Strike (Strict)</SelectItem>
-                        <SelectItem value="2">2 Strikes (High security)</SelectItem>
-                        <SelectItem value="3">3 Strikes (Recommended)</SelectItem>
-                        <SelectItem value="5">5 Strikes (Lenient)</SelectItem>
-                        <SelectItem value="999">Unlimited (Log only)</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <div className="p-3 rounded-lg bg-secondary/70 border border-border space-y-3 animate-in fade-in-0 duration-150">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="space-y-0.5 min-w-0">
+                        <Label htmlFor="audio-proctoring-toggle" className="text-[11px] flex items-center gap-1.5 cursor-pointer">
+                          {enableAudioProctoring ? (
+                            <Mic className="size-3.5 text-emerald-500 shrink-0" />
+                          ) : (
+                            <MicOff className="size-3.5 text-muted-foreground shrink-0" />
+                          )}
+                          <span>Audio Proctoring</span>
+                        </Label>
+                        <p className="text-[10px] text-muted-foreground leading-snug">
+                          {enableAudioProctoring
+                            ? 'Detects sustained voices & background noise via microphone.'
+                            : 'Microphone disabled — camera & tab lock only.'}
+                        </p>
+                      </div>
+                      <Switch
+                        id="audio-proctoring-toggle"
+                        checked={enableAudioProctoring}
+                        onCheckedChange={setEnableAudioProctoring}
+                      />
+                    </div>
+
+                    <Separator />
+
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px]">Auto-Terminate After Strikes</Label>
+                      <Select
+                        value={String(maxViolationsAllowed)}
+                        onValueChange={(val) => setMaxViolationsAllowed(Number(val))}
+                      >
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">1 Strike (Strict)</SelectItem>
+                          <SelectItem value="2">2 Strikes (High security)</SelectItem>
+                          <SelectItem value="3">3 Strikes (Recommended)</SelectItem>
+                          <SelectItem value="5">5 Strikes (Lenient)</SelectItem>
+                          <SelectItem value="999">Unlimited (Log only)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 )}
               </div>

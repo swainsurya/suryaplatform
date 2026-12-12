@@ -22,6 +22,7 @@ interface AiProctorBadgeProps {
   maxViolationsAllowed?: number;
   totalViolations: number;
   isExamTerminated?: boolean;
+  enableAudioProctoring?: boolean;
   onGazeShiftChange?: (isLookingAway: boolean) => void;
 }
 
@@ -30,6 +31,7 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
   maxViolationsAllowed = 3,
   totalViolations,
   isExamTerminated = false,
+  enableAudioProctoring = true,
   onGazeShiftChange,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -190,16 +192,27 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
   const initCamera = useCallback(async () => {
     try {
       let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            width: { ideal: 320 },
-            height: { ideal: 240 },
-            facingMode: 'user',
-          },
-          audio: true,
-        });
-      } catch {
+      if (enableAudioProctoring) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 320 },
+              height: { ideal: 240 },
+              facingMode: 'user',
+            },
+            audio: true,
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 320 },
+              height: { ideal: 240 },
+              facingMode: 'user',
+            },
+            audio: false,
+          });
+        }
+      } else {
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
             width: { ideal: 320 },
@@ -214,7 +227,7 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
       setHasPermission(true);
       setErrorMessage('');
 
-      if (stream.getAudioTracks().length > 0 && !audioControllerRef.current) {
+      if (enableAudioProctoring && stream.getAudioTracks().length > 0 && !audioControllerRef.current) {
         setIsMicActive(true);
         audioControllerRef.current = new AudioProctorController({
           stream,
@@ -249,7 +262,7 @@ export const AiProctorBadge: React.FC<AiProctorBadgeProps> = ({
           : err.message || 'Camera permission denied or camera unavailable'
       );
     }
-  }, [onViolation, handleStatusChange]);
+  }, [onViolation, handleStatusChange, enableAudioProctoring]);
 
   useEffect(() => {
     initCamera();

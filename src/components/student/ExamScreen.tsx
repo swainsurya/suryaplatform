@@ -1909,6 +1909,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
             maxViolationsAllowed={maxViolationsAllowed}
             totalViolations={violations.length}
             isExamTerminated={isTerminatedByProctor}
+            enableAudioProctoring={exam.enableAudioProctoring ?? true}
             onGazeShiftChange={handleGazeShift}
           />
         </Suspense>

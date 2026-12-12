@@ -26,6 +26,7 @@ export interface Exam {
   negativeMarking: number; // 0 or negative deduction e.g. 0.25
   shuffleQuestions: boolean;
   enableAiProctoring?: boolean;
+  enableAudioProctoring?: boolean;
   maxViolationsAllowed?: number; // default 3 before auto-termination
   createdAt: string;
   isActive: boolean;

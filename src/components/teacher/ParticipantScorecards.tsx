@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Users,
   Search,
@@ -89,24 +89,41 @@ export const ParticipantScorecards: React.FC<ParticipantScorecardsProps> = ({
     onSubmissionsUpdated();
   };
 
-  const filteredSubmissions = submissions.filter((sub) => {
-    const matchesExam = selectedExamId === 'all' || sub.examId === selectedExamId;
-    const matchesQuery =
-      sub.studentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (sub.studentRollNumber && sub.studentRollNumber.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      sub.examTitle.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesExam && matchesQuery;
-  });
+  const filteredSubmissions = useMemo(() => {
+    const q = searchQuery.toLowerCase();
+    return submissions.filter((sub) => {
+      const matchesExam = selectedExamId === 'all' || sub.examId === selectedExamId;
+      if (!matchesExam) return false;
+      if (!q) return true;
+      return (
+        sub.studentName.toLowerCase().includes(q) ||
+        (sub.studentRollNumber && sub.studentRollNumber.toLowerCase().includes(q)) ||
+        sub.examTitle.toLowerCase().includes(q)
+      );
+    });
+  }, [submissions, selectedExamId, searchQuery]);
 
-  const totalAttempts = filteredSubmissions.length;
-  const passedCount = filteredSubmissions.filter((s) => s.isPassed).length;
-  const passRate = totalAttempts > 0 ? (passedCount / totalAttempts) * 100 : 0;
-  const avgPercentage =
-    totalAttempts > 0
-      ? filteredSubmissions.reduce((sum, s) => sum + s.percentage, 0) / totalAttempts
-      : 0;
-  const highestPercentage =
-    totalAttempts > 0 ? Math.max(...filteredSubmissions.map((s) => s.percentage)) : 0;
+  const { totalAttempts, passedCount, passRate, avgPercentage, highestPercentage } = useMemo(() => {
+    const total = filteredSubmissions.length;
+    if (total === 0) {
+      return { totalAttempts: 0, passedCount: 0, passRate: 0, avgPercentage: 0, highestPercentage: 0 };
+    }
+    let passed = 0;
+    let sumPct = 0;
+    let maxPct = 0;
+    for (const s of filteredSubmissions) {
+      if (s.isPassed) passed++;
+      sumPct += s.percentage;
+      if (s.percentage > maxPct) maxPct = s.percentage;
+    }
+    return {
+      totalAttempts: total,
+      passedCount: passed,
+      passRate: (passed / total) * 100,
+      avgPercentage: sumPct / total,
+      highestPercentage: maxPct,
+    };
+  }, [filteredSubmissions]);
 
   const handleConfirmDelete = async () => {
     if (!confirmDeleteSub) return;
@@ -143,16 +160,16 @@ export const ParticipantScorecards: React.FC<ParticipantScorecardsProps> = ({
       `"${new Date(s.submittedAt).toLocaleString()}"`,
     ]);
 
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', url);
     link.setAttribute('download', `Exam_Scorecards_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const formatSeconds = (secs: number) => {

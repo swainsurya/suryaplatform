@@ -132,7 +132,7 @@ export function App() {
 
         {/* Vercel-style Minimal Footer */}
         {!activeTestSession && (
-          <footer className="no-print border-t border-border bg-background/80 backdrop-blur-sm py-5 text-xs text-muted-foreground transition-colors">
+          <footer className="no-print border-t border-border bg-background py-5 text-xs text-muted-foreground transition-colors">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2 font-medium">
                 <span className="inline-flex size-5 items-center justify-center rounded bg-foreground text-background">

@@ -75,8 +75,8 @@ export const LiveAttendanceMonitor: React.FC = () => {
 
   useEffect(() => {
     syncLiveSessions();
+    // Firestore onSnapshot already pushes live updates; only tick the clock for relative ping ages
     const timer = setInterval(() => {
-      syncLiveSessions();
       setNow(Date.now());
     }, 3000);
     return () => clearInterval(timer);

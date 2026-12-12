@@ -119,6 +119,8 @@ interface ExamState {
   viewSubmissionScorecard: (submissionId: string) => boolean;
 }
 
+let isStoreInitialized = false;
+
 export const useExamStore = create<ExamState>((set, get) => ({
   exams: [],
   submissions: [],
@@ -134,6 +136,8 @@ export const useExamStore = create<ExamState>((set, get) => ({
   theme: 'light',
 
   initStore: async () => {
+    if (isStoreInitialized) return;
+    isStoreInitialized = true;
     initStorage();
 
     // Theme initialization
@@ -223,27 +227,26 @@ export const useExamStore = create<ExamState>((set, get) => ({
     // Automatically initialize Firebase Firestore
     const db = getFirebaseDb();
     if (db) {
-      // Fetch exams from Firestore
-      const remoteExams = await fetchExamsFromFirebase();
+      // Fetch initial snapshots in parallel to avoid startup waterfall lag
+      const [remoteExams, remoteSubs, remoteLive] = await Promise.all([
+        fetchExamsFromFirebase(),
+        fetchSubmissionsFromFirebase(),
+        fetchLiveSessionsFromFirebase(),
+      ]);
+
       if (remoteExams !== null && remoteExams.length > 0) {
         set({ exams: remoteExams });
       } else if (remoteExams !== null && remoteExams.length === 0 && localExams.length > 0) {
         // Populate Firestore with initial sample exams if empty
-        for (const e of localExams) {
-          await saveExamToFirebase(e);
-        }
+        await Promise.all(localExams.map((e) => saveExamToFirebase(e)));
       }
 
-      // Fetch submissions from Firestore
-      const remoteSubs = await fetchSubmissionsFromFirebase();
       if (remoteSubs !== null && remoteSubs.length > 0) {
         set({ submissions: remoteSubs });
       }
 
-      // Fetch live candidate sessions from Firestore on initial startup
-      const remoteLive = await fetchLiveSessionsFromFirebase();
-      if (remoteLive !== null && remoteLive.length > 0) {
-        set((state) => ({ liveSessions: mergeCandidateSessions(state.liveSessions, remoteLive) }));
+      if (remoteLive !== null) {
+        set({ liveSessions: mergeCandidateSessions(getLiveSessionsFromLocal(), remoteLive) });
       }
 
       // Bind real-time Firestore listeners for instant sync across devices
@@ -261,7 +264,7 @@ export const useExamStore = create<ExamState>((set, get) => ({
 
       subscribeToLiveSessions((remoteLiveSessions) => {
         if (remoteLiveSessions) {
-          set((state) => ({ liveSessions: mergeCandidateSessions(state.liveSessions, remoteLiveSessions) }));
+          set({ liveSessions: mergeCandidateSessions(getLiveSessionsFromLocal(), remoteLiveSessions) });
         }
       });
     }
@@ -583,6 +586,10 @@ export const useExamStore = create<ExamState>((set, get) => ({
     if (currentSessionId) {
       deleteLiveSessionFromLocal(currentSessionId);
       deleteLiveSessionFromFirebase(currentSessionId);
+      set((state) => ({
+        activeLiveSessionId: state.activeLiveSessionId === currentSessionId ? null : state.activeLiveSessionId,
+        liveSessions: state.liveSessions.filter((s) => s.sessionId !== currentSessionId),
+      }));
     }
 
     let totalScore = 0;

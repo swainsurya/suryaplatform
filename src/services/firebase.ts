@@ -131,6 +131,7 @@ export function sanitizeExamForFirestore(exam: Exam): Record<string, any> {
     negativeMarking: Number(exam.negativeMarking) || 0,
     shuffleQuestions: Boolean(exam.shuffleQuestions),
     enableAiProctoring: Boolean(exam.enableAiProctoring),
+    enableAudioProctoring: exam.enableAudioProctoring !== undefined ? Boolean(exam.enableAudioProctoring) : Boolean(exam.enableAiProctoring),
     maxViolationsAllowed: Number(exam.maxViolationsAllowed) || 3,
     createdAt: exam.createdAt || new Date().toISOString(),
     isActive: exam.isActive ?? true,

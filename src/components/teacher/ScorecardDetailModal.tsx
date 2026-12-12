@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Printer,
   CheckCircle2,
@@ -30,7 +30,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface ScorecardDetailModalProps {
   submission: ExamSubmission;
@@ -44,6 +43,64 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
   onClose,
 }) => {
   const [enlargedSnapshot, setEnlargedSnapshot] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState<number>(20);
+  const scrollViewportRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  const questionItems = useMemo(() => {
+    if (!exam) return [];
+    const questionMap = new Map<string, Question>();
+    for (const q of exam.questions) {
+      questionMap.set(q.id, q);
+    }
+
+    if (submission.answers && submission.answers.length > 0) {
+      const items: { question: Question; cleanedText: string; studentAns?: QuestionAnswer }[] = [];
+      for (const ans of submission.answers) {
+        const q = questionMap.get(ans.questionId);
+        if (q) {
+          items.push({
+            question: q,
+            cleanedText: cleanQuestionStatement(q.questionText),
+            studentAns: ans,
+          });
+        }
+      }
+      return items;
+    }
+
+    const answerMap = new Map<string, QuestionAnswer>();
+    for (const a of submission.answers) {
+      answerMap.set(a.questionId, a);
+    }
+    return exam.questions.map((q) => ({
+      question: q,
+      cleanedText: cleanQuestionStatement(q.questionText),
+      studentAns: answerMap.get(q.id),
+    }));
+  }, [exam, submission.answers]);
+
+  const visibleQuestions = useMemo(
+    () => questionItems.slice(0, visibleCount),
+    [questionItems, visibleCount]
+  );
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    const root = scrollViewportRef.current;
+    if (!sentinel || !root || visibleCount >= questionItems.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(questionItems.length, prev + 20));
+        }
+      },
+      { root, rootMargin: '250px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visibleCount, questionItems.length]);
 
   const formatTime = (secs: number) => {
     const mins = Math.floor(secs / 60);
@@ -52,22 +109,34 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
   };
 
   const handlePrint = () => {
+    if (visibleCount < questionItems.length) {
+      setVisibleCount(questionItems.length);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => window.print());
+      });
+      return;
+    }
     window.print();
   };
 
   return (
     <>
       <Dialog open onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="sm:max-w-3xl p-0 overflow-hidden gap-0">
+        <DialogContent className="sm:max-w-3xl p-0 overflow-hidden gap-0 flex flex-col max-h-[90vh] shadow-lg">
           {/* Header */}
-          <div className="no-print p-4 sm:p-5 bg-zinc-950 text-zinc-50 border-b border-zinc-800 flex items-center justify-between gap-2 sm:gap-3 pr-11 sm:pr-12">
+          <div className="no-print shrink-0 p-4 sm:p-5 bg-secondary/60 border-b border-border flex items-center justify-between gap-2 sm:gap-3 pr-11 sm:pr-12">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="size-9 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
-                <FileCheck2 className="size-5" />
+              <div className="size-9 rounded-xl bg-background border border-border flex items-center justify-center shrink-0 shadow-2xs">
+                <FileCheck2 className="size-4 text-foreground" />
               </div>
               <div className="min-w-0">
-                <DialogTitle className="text-base text-zinc-50">Participant Scorecard</DialogTitle>
-                <DialogDescription className="text-xs text-zinc-400 truncate font-mono">
+                <div className="flex items-center gap-2">
+                  <DialogTitle className="text-base text-foreground">Participant Scorecard</DialogTitle>
+                  <Badge variant={submission.isPassed ? 'success' : 'destructive'} className="rounded-md text-[10px] px-1.5 py-0">
+                    {submission.percentage.toFixed(0)}%
+                  </Badge>
+                </div>
+                <DialogDescription className="text-xs text-muted-foreground truncate font-mono mt-0.5">
                   {submission.examTitle} ({submission.examCode})
                 </DialogDescription>
               </div>
@@ -77,14 +146,17 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
               variant="outline"
               size="xs"
               onClick={handlePrint}
-              className="border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 hover:text-white shrink-0"
+              className="shrink-0 bg-background"
             >
               <Printer className="size-3.5" />
               <span className="hidden xs:inline">Print</span>
             </Button>
           </div>
 
-          <ScrollArea className="max-h-[72vh]">
+          <div
+            ref={scrollViewportRef}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain will-change-scroll transform-gpu"
+          >
             <div className="p-5 sm:p-6 space-y-5">
               {submission.isTerminatedByProctor && (
                 <Alert variant="destructive">
@@ -230,7 +302,7 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
                     </Badge>
                   </div>
 
-                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  <div className="space-y-2">
                     {submission.violations.map((violation, vIdx) => {
                       let badgeVariant: 'warning' | 'destructive' | 'info' = 'warning';
                       let icon = <AlertTriangle className="size-3.5 text-amber-500" />;
@@ -293,6 +365,8 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
                               <img
                                 src={violation.snapshotDataUrl}
                                 alt="Proctor evidence"
+                                loading="lazy"
+                                decoding="async"
                                 className="w-12 h-9 rounded object-cover border border-border group-hover:ring-2 group-hover:ring-ring transition-all"
                               />
                               <div className="absolute inset-0 bg-black/50 rounded opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[9px] font-semibold transition-opacity">
@@ -303,6 +377,24 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
                         </div>
                       );
                     })}
+                    {visibleCount < questionItems.length && (
+                      <div
+                        ref={loadMoreRef}
+                        className="no-print py-3 flex items-center justify-center gap-3 text-xs text-muted-foreground"
+                      >
+                        <span>
+                          Showing {visibleCount} of {questionItems.length} questions
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          onClick={() => setVisibleCount(questionItems.length)}
+                        >
+                          Show All
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -320,21 +412,7 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
 
                 {exam ? (
                   <div className="space-y-3">
-                    {(submission.answers && submission.answers.length > 0
-                      ? submission.answers
-                          .map((ans) => {
-                            const q = exam.questions.find((item) => item.id === ans.questionId);
-                            return q ? { question: q, studentAns: ans } : null;
-                          })
-                          .filter(
-                            (entry): entry is { question: Question; studentAns: QuestionAnswer } =>
-                              Boolean(entry)
-                          )
-                      : exam.questions.map((q) => ({
-                          question: q,
-                          studentAns: submission.answers.find((a) => a.questionId === q.id),
-                        }))
-                    ).map(({ question, studentAns }, qIdx) => {
+                    {visibleQuestions.map(({ question, cleanedText, studentAns }, qIdx) => {
                       const selectedIdx = studentAns?.selectedOptionIndex ?? null;
                       const isUnanswered = selectedIdx === null;
                       const isCorrect = studentAns?.isCorrect ?? false;
@@ -342,7 +420,7 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
                       return (
                         <div
                           key={question.id}
-                          className={`p-3.5 rounded-xl border text-xs space-y-2.5 ${
+                          className={`p-3.5 rounded-xl border text-xs space-y-2.5 [contain:layout_style_paint] ${
                             isCorrect
                               ? 'border-emerald-500/30 bg-emerald-500/5'
                               : isUnanswered
@@ -364,7 +442,7 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
                                 {qIdx + 1}
                               </span>
                               <p className="font-medium leading-snug text-xs sm:text-sm">
-                                {cleanQuestionStatement(question.questionText)}
+                                {cleanedText}
                               </p>
                             </div>
 
@@ -424,6 +502,24 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
                         </div>
                       );
                     })}
+                    {visibleCount < questionItems.length && (
+                      <div
+                        ref={loadMoreRef}
+                        className="no-print py-3 flex items-center justify-center gap-3 text-xs text-muted-foreground"
+                      >
+                        <span>
+                          Showing {visibleCount} of {questionItems.length} questions
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          onClick={() => setVisibleCount(questionItems.length)}
+                        >
+                          Show All
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -442,9 +538,9 @@ export const ScorecardDetailModal: React.FC<ScorecardDetailModalProps> = ({
                 )}
               </div>
             </div>
-          </ScrollArea>
+          </div>
 
-          <DialogFooter className="no-print p-4 bg-secondary/40 border-t border-border">
+          <DialogFooter className="no-print shrink-0 p-4 bg-secondary/40 border-t border-border">
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Close Scorecard
             </Button>

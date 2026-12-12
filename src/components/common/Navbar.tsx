@@ -47,7 +47,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md transition-colors duration-200">
+    <header className="no-print sticky top-0 z-40 border-b border-border bg-background/95 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2">
         {/* Vercel-style Brand Lockup */}
         <div
